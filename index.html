@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111">
+<title>YouTube Autopilot</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --text:#e8eaf0; --dim:#9aa3b2; --acc:#ff4d4d; --ok:#3ecf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0 4px; } h2 { font-size: 17px; margin: 0 0 8px; }
+  .sub { color: var(--dim); margin: 0 0 16px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  label { display:block; font-size: 13px; color: var(--dim); margin: 10px 0 4px; }
+  input, select, textarea { width:100%; padding:10px; border-radius:8px; border:1px solid var(--line); background:#0c0e12; color:var(--text); font:inherit; }
+  textarea { min-height: 70px; }
+  button { padding: 10px 14px; border-radius: 8px; border: 0; background: var(--acc); color: #fff; font-weight: 600; cursor: pointer; margin: 10px 8px 0 0; }
+  button.alt { background: #2a2f3a; } button:disabled { opacity: .5; }
+  .row { display:flex; gap: 10px; flex-wrap: wrap; } .row > * { flex: 1 1 200px; }
+  .ok { color: var(--ok); } .err { color: #ff8080; } .dim { color: var(--dim); font-size: 13px; }
+  .step { display:inline-block; width: 22px; height: 22px; border-radius: 50%; background: #2a2f3a; text-align:center; font-size: 13px; line-height: 22px; margin-right: 6px; }
+  .done .step { background: var(--ok); color: #000; }
+  table { width:100%; border-collapse: collapse; font-size: 14px; } td { border-top: 1px solid var(--line); padding: 6px 4px; vertical-align: top; }
+  pre { white-space: pre-wrap; background:#0c0e12; padding:10px; border-radius:8px; font-size: 13px; max-height: 260px; overflow:auto; }
+  a { color: #7cb7ff; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>YouTube Autopilot</h1>
+  <p class="sub">Connect GitHub and your YouTube channel once. After that, GitHub Actions finds trending ideas every hour and makes one video a day, for free. This page stores your keys only in your own GitHub repo's encrypted secrets.</p>
+
+  <section id="s-gh">
+    <h2><span class="step">1</span>Connect GitHub</h2>
+    <p class="dim">Create a <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">fine-grained token</a> for your bot repo with these repository permissions: <b>Actions</b>, <b>Contents</b>, <b>Secrets</b> and <b>Workflows</b> set to Read and write. It stays in this browser only.</p>
+    <label>GitHub token</label>
+    <input id="ghToken" type="password" placeholder="github_pat_...">
+    <button id="ghConnect">Connect</button>
+    <div id="ghStatus" class="dim"></div>
+    <div id="repoBox" class="hidden">
+      <label>Bot repository</label>
+      <select id="repo"></select>
+      <div id="repoStatus" class="dim"></div>
+      <button id="install" class="alt hidden">Install the bot into this repo</button>
+    </div>
+  </section>
+
+  <section id="s-keys">
+    <h2><span class="step">2</span>Free API keys</h2>
+    <div class="row">
+      <div><label>Gemini key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get free</a>)</label><input id="GEMINI_API_KEY" type="password"></div>
+      <div><label>Pexels key (<a href="https://www.pexels.com/api/" target="_blank" rel="noopener">get free</a>)</label><input id="PEXELS_API_KEY" type="password"></div>
+    </div>
+    <label>Phone notifications: ntfy topic (install the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy app</a> and subscribe to this name)</label>
+    <div class="row"><input id="NTFY_TOPIC"><button class="alt" id="newTopic" style="flex:0 0 auto;margin-top:0">New random name</button></div>
+    <details><summary class="dim">Optional: Telegram (lets you reply to drafts from chat)</summary>
+      <div class="row">
+        <div><label>Telegram bot token</label><input id="TELEGRAM_TOKEN" type="password"></div>
+        <div><label>Telegram chat id</label><input id="TELEGRAM_CHAT_ID"></div>
+      </div>
+    </details>
+    <button id="saveKeys">Save keys to GitHub secrets</button>
+    <div id="keysStatus" class="dim"></div>
+  </section>
+
+  <section id="s-google">
+    <h2><span class="step">3</span>Connect your YouTube channel</h2>
+    <p class="dim">One-time Google setup (Google does not allow skipping it): in <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud</a> create a project, enable "YouTube Data API v3", set up the OAuth consent screen (External) and publish it to "In production", then create an OAuth client of type <b>Web application</b> with this exact redirect URI:</p>
+    <pre id="redirectUri"></pre>
+    <div class="row">
+      <div><label>OAuth client ID</label><input id="gClientId"></div>
+      <div><label>OAuth client secret</label><input id="gClientSecret" type="password"></div>
+    </div>
+    <button id="gConnect">Sign in with Google</button>
+    <div id="gStatus" class="dim"></div>
+  </section>
+
+  <section id="s-settings">
+    <h2><span class="step">4</span>Channel settings</h2>
+    <div class="row">
+      <div><label>Niche (what your channel is about)</label><input id="c_niche"></div>
+      <div><label>Country code for trends</label><input id="c_region" placeholder="US, IN, GB..."></div>
+    </div>
+    <label>Keywords that match your niche (comma separated)</label>
+    <input id="c_keywords">
+    <label>News searches (comma separated)</label>
+    <input id="c_news_queries">
+    <div class="row">
+      <div><label>Long video days (0 = Monday ... 6 = Sunday)</label><input id="c_long_form_weekdays" placeholder="5"></div>
+      <div><label>Long video length (minutes)</label><input id="c_long_form_minutes" type="number" min="2" max="15"></div>
+      <div><label>Narration voice</label><input id="c_voice"></div>
+    </div>
+    <label>Posting mode</label>
+    <select id="c_mode">
+      <option value="0">Review first (recommended): you add one line of your own, then approve</option>
+      <option value="6">Automatic: uploads privately, goes public 6 hours later unless you skip</option>
+      <option value="12">Automatic: goes public 12 hours later unless you skip</option>
+      <option value="2">Automatic: goes public 2 hours later unless you skip</option>
+    </select>
+    <label><input id="c_disclose" type="checkbox" style="width:auto"> Mark videos as containing altered or synthetic content (AI voice)</label>
+    <button id="saveCfg">Save settings</button>
+    <div id="cfgStatus" class="dim"></div>
+  </section>
+
+  <section id="s-dash">
+    <h2><span class="step">5</span>Dashboard</h2>
+    <div id="dashStatus" class="dim">Connect GitHub to see your bot.</div>
+    <div id="pending"></div>
+    <label>Your reply to the pending draft</label>
+    <textarea id="reply" placeholder="One line of your own opinion or experience (5+ words), or yes / skip"></textarea>
+    <button id="sendReply">Send reply</button>
+    <button class="alt" id="approve">Approve (yes)</button>
+    <button class="alt" id="skip">Skip</button>
+    <button class="alt" id="runNow">Run now</button>
+    <button class="alt" id="refresh">Refresh</button>
+    <h2 style="margin-top:18px">Recent runs</h2><table id="runs"></table>
+    <h2 style="margin-top:18px">Top trending ideas</h2><table id="ideas"></table>
+    <h2 style="margin-top:18px">Bot messages</h2><pre id="log"></pre>
+  </section>
+  <p class="dim">Monetization needs YouTube Partner Program approval; posting daily does not guarantee views or income.</p>
+</main>
+
+<script type="module">
+import _sodium from "https://esm.sh/libsodium-wrappers@0.7.15";
+
+const $ = (id) => document.getElementById(id);
+const LS = localStorage, SS = sessionStorage;
+const REDIRECT = location.origin + location.pathname;
+const SOURCE = "Destro0007/youtube-bot";  // where "Install the bot" copies files from
+const FILES = ["bot.py", "ideas.py", "get_token.py", "config.json", "requirements.txt", ".github/workflows/bot.yml"];
+$("redirectUri").textContent = REDIRECT;
+
+const b64 = (s) => btoa(unescape(encodeURIComponent(s)));
+const unb64 = (s) => decodeURIComponent(escape(atob(s.replace(/\n/g, ""))));
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const say = (id, msg, cls = "dim") => { $(id).className = cls; $(id).innerHTML = msg; };
+
+async function gh(path, opts = {}) {
+  const r = await fetch("https://api.github.com" + path, {
+    ...opts,
+    headers: { Authorization: "Bearer " + LS.ghToken, Accept: "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  if (!r.ok && r.status !== 404) throw new Error(`GitHub ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  if (r.status === 404) return null;
+  return r.status === 204 ? {} : r.json();
+}
+const repo = () => LS.repo;
+
+async function readFile(path, from = repo()) {
+  const f = await gh(`/repos/${from}/contents/${path}`);
+  return f ? { text: unb64(f.content), sha: f.sha } : null;
+}
+async function writeFile(path, text, msg) {
+  const old = await gh(`/repos/${repo()}/contents/${path}`);
+  return gh(`/repos/${repo()}/contents/${path}`, { method: "PUT",
+    body: JSON.stringify({ message: msg, content: b64(text), ...(old ? { sha: old.sha } : {}) }) });
+}
+async function putSecret(name, value) {
+  await _sodium.ready;
+  const s = _sodium;
+  const key = await gh(`/repos/${repo()}/actions/secrets/public-key`);
+  const sealed = s.crypto_box_seal(s.from_string(value), s.from_base64(key.key, s.base64_variants.ORIGINAL));
+  await gh(`/repos/${repo()}/actions/secrets/${name}`, { method: "PUT",
+    body: JSON.stringify({ encrypted_value: s.to_base64(sealed, s.base64_variants.ORIGINAL), key_id: key.key_id }) });
+}
+async function dispatch(reply = "") {
+  const info = await gh(`/repos/${repo()}`);
+  await gh(`/repos/${repo()}/actions/workflows/bot.yml/dispatches`, { method: "POST",
+    body: JSON.stringify({ ref: info.default_branch, inputs: { reply } }) });
+}
+
+// ---------- 1. GitHub ----------
+async function connectGitHub() {
+  try {
+    const me = await gh("/user");
+    if (!me) throw new Error("token not accepted");
+    say("ghStatus", `Connected as <b>${esc(me.login)}</b>.`, "ok");
+    $("s-gh").classList.add("done");
+    const repos = await gh("/user/repos?per_page=100&sort=pushed");
+    $("repo").innerHTML = repos.map((r) => `<option ${r.full_name === LS.repo ? "selected" : ""}>${esc(r.full_name)}</option>`).join("");
+    $("repoBox").classList.remove("hidden");
+    LS.repo = $("repo").value;
+    await checkRepo();
+  } catch (e) { say("ghStatus", esc(e.message), "err"); }
+}
+async function checkRepo() {
+  LS.repo = $("repo").value;
+  const wf = await gh(`/repos/${repo()}/contents/.github/workflows/bot.yml`);
+  if (wf) { say("repoStatus", "Bot is installed in this repo.", "ok"); $("install").classList.add("hidden"); await loadConfig(); await loadDash(); }
+  else { say("repoStatus", "The bot is not in this repo yet."); $("install").classList.remove("hidden"); }
+}
+async function install() {
+  try {
+    for (const f of FILES) {
+      say("repoStatus", `Copying ${esc(f)}...`);
+      const src = await readFile(f, SOURCE);
+      if (!src) throw new Error(`${f} not found in ${SOURCE}`);
+      await writeFile(f, src.text, `Install YouTube autopilot: ${f}`);
+    }
+    await checkRepo();
+  } catch (e) { say("repoStatus", esc(e.message), "err"); }
+}
+$("ghConnect").onclick = () => { if ($("ghToken").value.trim()) LS.ghToken = $("ghToken").value.trim(); $("ghToken").value = ""; connectGitHub(); };
+$("repo").onchange = checkRepo;
+$("install").onclick = install;
+
+// ---------- 2. Keys ----------
+$("newTopic").onclick = () => { $("NTFY_TOPIC").value = "yt-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); };
+$("saveKeys").onclick = async () => {
+  try {
+    const names = ["GEMINI_API_KEY", "PEXELS_API_KEY", "NTFY_TOPIC", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID"];
+    const saved = [];
+    for (const n of names) { const v = $(n).value.trim(); if (v) { await putSecret(n, v); saved.push(n); } }
+    if ($("NTFY_TOPIC").value) LS.ntfy = $("NTFY_TOPIC").value.trim();
+    names.forEach((n) => n !== "NTFY_TOPIC" && ($(n).value = ""));
+    say("keysStatus", saved.length ? `Saved: ${saved.join(", ")}.` + (LS.ntfy ? ` Subscribe to <b>${esc(LS.ntfy)}</b> in the ntfy app.` : "") : "Nothing to save.", "ok");
+    $("s-keys").classList.add("done");
+  } catch (e) { say("keysStatus", esc(e.message), "err"); }
+};
+if (LS.ntfy) $("NTFY_TOPIC").value = LS.ntfy;
+
+// ---------- 3. Google ----------
+$("gClientId").value = LS.gClientId || "";
+$("gConnect").onclick = () => {
+  const id = $("gClientId").value.trim(), secret = $("gClientSecret").value.trim();
+  if (!id || !secret || !LS.repo) return say("gStatus", "Connect GitHub and fill in both fields first.", "err");
+  LS.gClientId = id; SS.gClientSecret = secret;
+  const st = crypto.randomUUID(); SS.gState = st;
+  const q = new URLSearchParams({ client_id: id, redirect_uri: REDIRECT, response_type: "code", access_type: "offline",
+    prompt: "consent", include_granted_scopes: "true", state: st,
+    scope: "https://www.googleapis.com/auth/youtube.force-ssl" });
+  location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + q;
+};
+async function finishGoogle() {
+  const p = new URLSearchParams(location.search);
+  if (!p.get("code")) { if (p.get("error")) say("gStatus", "Google sign-in was cancelled: " + esc(p.get("error")), "err"); return; }
+  history.replaceState(null, "", REDIRECT);
+  if (p.get("state") !== SS.gState) return say("gStatus", "Sign-in check failed. Please try again.", "err");
+  try {
+    say("gStatus", "Finishing Google sign-in...");
+    const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ code: p.get("code"), client_id: LS.gClientId, client_secret: SS.gClientSecret,
+        redirect_uri: REDIRECT, grant_type: "authorization_code" }) });
+    const t = await r.json();
+    if (!t.refresh_token) throw new Error(t.error_description || "Google did not return a refresh token. Remove the app's access at myaccount.google.com/permissions and try again.");
+    const ch = await (await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+      { headers: { Authorization: "Bearer " + t.access_token } })).json();
+    const name = ch.items?.[0]?.snippet?.title;
+    if (!name) throw new Error("This Google account has no YouTube channel yet. Create one first.");
+    await putSecret("YT_CLIENT_ID", LS.gClientId);
+    await putSecret("YT_CLIENT_SECRET", SS.gClientSecret);
+    await putSecret("YT_REFRESH_TOKEN", t.refresh_token);
+    delete SS.gClientSecret;
+    LS.channel = name;
+    say("gStatus", `Connected to YouTube channel <b>${esc(name)}</b>. Saved to GitHub secrets.`, "ok");
+    $("s-google").classList.add("done");
+  } catch (e) { say("gStatus", esc(e.message), "err"); }
+}
+if (LS.channel) { say("gStatus", `Connected to <b>${esc(LS.channel)}</b>.`, "ok"); $("s-google").classList.add("done"); }
+
+// ---------- 4. Settings ----------
+let cfg = null;
+async function loadConfig() {
+  const f = await readFile("config.json");
+  if (!f) return;
+  cfg = JSON.parse(f.text);
+  for (const k of ["niche", "region", "voice", "long_form_minutes"]) $("c_" + k).value = cfg[k] ?? "";
+  for (const k of ["keywords", "news_queries", "long_form_weekdays"]) $("c_" + k).value = (cfg[k] || []).join(", ");
+  $("c_mode").value = String(cfg.auto_publish_hours || 0);
+  if (![...$("c_mode").options].some((o) => o.value === $("c_mode").value)) $("c_mode").value = "6";
+  $("c_disclose").checked = cfg.disclose_synthetic_media !== false;
+}
+$("saveCfg").onclick = async () => {
+  try {
+    const list = (id) => $(id).value.split(",").map((s) => s.trim()).filter(Boolean);
+    cfg = { ...(cfg || {}), niche: $("c_niche").value.trim(), region: $("c_region").value.trim().toUpperCase() || "US",
+      keywords: list("c_keywords").map((s) => s.toLowerCase()), news_queries: list("c_news_queries"),
+      long_form_weekdays: list("c_long_form_weekdays").map(Number).filter((n) => n >= 0 && n <= 6),
+      long_form_minutes: Number($("c_long_form_minutes").value) || 6, voice: $("c_voice").value.trim() || "en-US-AndrewNeural",
+      auto_publish_hours: Number($("c_mode").value), disclose_synthetic_media: $("c_disclose").checked };
+    await writeFile("config.json", JSON.stringify(cfg, null, 2) + "\n", "Update channel settings from app");
+    say("cfgStatus", "Saved. The next run uses these settings.", "ok");
+    $("s-settings").classList.add("done");
+  } catch (e) { say("cfgStatus", esc(e.message), "err"); }
+};
+
+// ---------- 5. Dashboard ----------
+async function loadDash() {
+  try {
+    const st = await readFile("state.json");
+    const s = st ? JSON.parse(st.text) : {};
+    const p = s.pending;
+    $("dashStatus").innerHTML = `Last run: ${esc(s.last_run || "not yet")}. Videos published: ${(s.done || []).length}.`;
+    $("pending").innerHTML = p ? `<pre><b>${p.long ? "LONG VIDEO" : "SHORT"}: ${esc(p.title)}</b>\n\n${esc(p.script)}\n\nCheck these facts:\n- ${(p.check || []).map(esc).join("\n- ")}${p.video ? `\n\nVideo: https://youtu.be/${esc(p.video)}${p.publish_at ? " (goes public " + esc(p.publish_at) + ")" : " (private)"}` : ""}</pre>`
+      : `<p class="dim">No draft waiting. The next one comes at the next hourly run, or press Run now.</p>`;
+    $("log").textContent = (s.log || []).slice(-10).reverse().map((l) => `[${l.at}] ${l.text}`).join("\n\n") || "No messages yet.";
+    const ideas = await readFile("ideas.json");
+    const list = ideas ? JSON.parse(ideas.text).filter((i) => !i.used).sort((a, b) => b.score - a.score).slice(0, 15) : [];
+    $("ideas").innerHTML = list.map((i) => `<tr><td>${i.score.toFixed(1)}</td><td>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.topic)}</a>` : esc(i.topic)}${i.niche ? " ✓" : ""}</td><td class="dim">${esc(i.source)}</td></tr>`).join("") || "<tr><td class=dim>No ideas yet. They appear after the first run.</td></tr>";
+    const runs = await gh(`/repos/${repo()}/actions/runs?per_page=5`);
+    $("runs").innerHTML = (runs?.workflow_runs || []).map((r) => `<tr><td>${esc(r.created_at.replace("T", " ").slice(0, 16))}</td><td>${esc(r.event)}</td><td class="${r.conclusion === "success" ? "ok" : r.conclusion ? "err" : "dim"}">${esc(r.conclusion || r.status)}</td><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">log</a></td></tr>`).join("");
+  } catch (e) { say("dashStatus", esc(e.message), "err"); }
+}
+async function send(text) {
+  try { await dispatch(text); say("dashStatus", "Sent. The bot is running now; refresh in a few minutes.", "ok"); $("reply").value = ""; }
+  catch (e) { say("dashStatus", esc(e.message), "err"); }
+}
+$("sendReply").onclick = () => $("reply").value.trim() && send($("reply").value.trim());
+$("approve").onclick = () => send("yes");
+$("skip").onclick = () => send("skip");
+$("runNow").onclick = () => send("");
+$("refresh").onclick = loadDash;
+
+// ---------- start ----------
+if (LS.ghToken) { $("ghToken").placeholder = "Saved in this browser (paste a new one to replace)"; connectGitHub().then(finishGoogle); } else finishGoogle();
+</script>
+</body>
+</html>
