@@ -52,7 +52,7 @@
     <h2><span class="step">2</span>Free API keys</h2>
     <div class="row">
       <div><label>Gemini key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">get free</a>)</label><input id="GEMINI_API_KEY" type="password"></div>
-      <div><label>Pexels key (<a href="https://www.pexels.com/api/" target="_blank" rel="noopener">get free</a>)</label><input id="PEXELS_API_KEY" type="password"></div>
+      <div><label>Pixabay key (<a href="https://pixabay.com/api/docs/#api_search_videos" target="_blank" rel="noopener">get free</a>, shown after you sign up)</label><input id="PIXABAY_API_KEY" type="password"></div>
     </div>
     <label>Phone notifications: ntfy topic (install the free <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy app</a> and subscribe to this name)</label>
     <div class="row"><input id="NTFY_TOPIC"><button class="alt" id="newTopic" style="flex:0 0 auto;margin-top:0">New random name</button></div>
@@ -212,7 +212,7 @@ $("install").onclick = install;
 $("newTopic").onclick = () => { $("NTFY_TOPIC").value = "yt-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); };
 $("saveKeys").onclick = async () => {
   try {
-    const names = ["GEMINI_API_KEY", "PEXELS_API_KEY", "NTFY_TOPIC", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID"];
+    const names = ["GEMINI_API_KEY", "PIXABAY_API_KEY", "NTFY_TOPIC", "TELEGRAM_TOKEN", "TELEGRAM_CHAT_ID"];
     const saved = [];
     for (const n of names) { const v = $(n).value.trim(); if (v) { await putSecret(n, v); saved.push(n); } }
     if ($("NTFY_TOPIC").value) LS.ntfy = $("NTFY_TOPIC").value.trim();
