@@ -1,7 +1,9 @@
 # YouTube Autopilot app
 
-Setup and control page for the YouTube Autopilot bot. Open it at
+Phone app that sets up and controls your own YouTube bot. Open it at
 https://destro0007.github.io/youtube-autopilot-app/
 
-This page has no keys in it. Your GitHub token stays in your browser; your API keys and Google
-login are saved as encrypted Actions secrets in your own (private) bot repo.
+You need the bot file from the person who told you about the app. The bot isn't in this project.
+
+There are no keys here. Your GitHub key stays in your browser. Your other keys and your Google sign-in are saved as
+encrypted secrets in your own private GitHub project.
