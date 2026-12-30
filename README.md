@@ -7,3 +7,12 @@ You need the bot file from the person who told you about the app. The bot isn't 
 
 There are no keys here. Your GitHub key stays in your browser. Your other keys and your Google sign-in are saved as
 encrypted secrets in your own private GitHub project.
+
+## Android app
+
+Download: https://github.com/destro0007/youtube-autopilot-app/releases/latest/download/youtube-autopilot.apk
+
+The source is in `android/`. It opens the web app above, so changes to the web app reach everyone without a new APK.
+To build it, install the Android SDK and Gradle 8.13 or newer, set `APK_KEYSTORE` and `APK_KEYSTORE_PASSWORD`, and run
+`gradle assembleRelease` in `android/`. Raise `versionCode` each time and always sign with the same key, or phones refuse
+the update. The key must never be added to this project.
