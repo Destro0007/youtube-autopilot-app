@@ -4,15 +4,17 @@
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}</style></head>
 <body>
 <h1>Autopilot: privacy policy and terms</h1>
-<p>Autopilot is a personal tool that its owner uses to upload videos to their own YouTube channel.</p>
+<p>Autopilot is a free tool for running your own YouTube bot. Each person uses it with their own GitHub account, their own Google project and their own YouTube channel.</p>
 <h2>What data it uses</h2>
 <p>When you sign in with Google, Autopilot receives permission to manage your own YouTube channel
 (scope <code>youtube.force-ssl</code>). It uses that permission only to upload videos you approve, change their
-privacy status, and read view counts of those videos.</p>
+privacy status, and read view counts of those videos. If you choose automatic posting, it uploads and publishes without asking first.</p>
 <h2>Where data is stored</h2>
 <p>The Google login token is stored only as an encrypted GitHub Actions secret in the repository you choose.
-This website has no server and stores nothing; your GitHub token stays in your own browser.
-No data is sold or shared with anyone.</p>
+This website has no server. Your GitHub key, your alert name and your channel's name stay in your own browser.
+The person who shared the app with you can't see your keys, your channel or your videos.</p>
+<p>The app sets up your bot in a private GitHub project, so only you can see its scripts, settings and list of videos.
+The bot sends requests to Google (Gemini and YouTube), Pixabay or Pexels, Microsoft's voice service, and ntfy or Telegram for alerts.</p>
 <h2>Removing access</h2>
 <p>You can remove access at any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>
 and by deleting the repository secrets.</p>
