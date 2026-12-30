@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; manifest-src 'self'; worker-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com; form-action 'none'; base-uri 'none'">
+<title>Quiz Clip Maker: make quiz videos on your phone</title>
+<meta name="description" content="Make vertical quiz videos on your phone for free, then save them or post them to your own YouTube channel.">
+<meta name="theme-color" content="#4417a0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Quiz Clip Maker</h1>
+  <button id="sign" class="small" hidden>Sign in with Google</button>
+</header>
+<p id="notice" role="status" hidden></p>
+<noscript><p class="lead">This app needs JavaScript turned on.</p></noscript>
+<p class="lead">Make a vertical quiz video on your phone, free. Save it, or post it to your own YouTube channel.</p>
+
+<nav role="tablist" aria-label="What to make">
+  <button role="tab" id="tab-food" aria-controls="food" aria-selected="true">Food quiz</button>
+  <button role="tab" id="tab-own" aria-controls="own" aria-selected="false">My own quiz</button>
+  <button role="tab" id="tab-week" aria-controls="week" aria-selected="false" hidden>Plan a week</button>
+</nav>
+
+<main>
+  <div id="stage">
+    <canvas id="screen" width="1080" height="1920" role="img" aria-label="Preview of the video"></canvas>
+    <button id="play" class="alt">Play with sound</button>
+  </div>
+
+  <div id="panels">
+    <section id="food" role="tabpanel" aria-labelledby="tab-food">
+      <div class="pair">
+        <label>Quiz type <select id="format"><option value="">Surprise me</option></select></label>
+        <label>Topic <select id="topic"><option value="">Any topic</option></select></label>
+      </div>
+      <button id="another" class="alt">Give me another</button>
+    </section>
+
+    <section id="own" role="tabpanel" aria-labelledby="tab-own" hidden>
+      <label>Question <input id="question" maxlength="60" autocomplete="off"></label>
+      <label>The right answer is the <select id="lower"><option value="">bigger number</option><option value="1">smaller number</option></select></label>
+      <ol id="rounds"></ol>
+      <button id="addRound" class="alt">Add a round</button>
+      <label>Last line of the video <input id="footer" maxlength="40" autocomplete="off"></label>
+    </section>
+
+    <section id="week" role="tabpanel" aria-labelledby="tab-week" hidden>
+      <p>One new food quiz goes public on your channel each day. Check the list, swap any you don’t like, then schedule them.</p>
+      <div class="pair">
+        <label>How many days <select id="days"><option>3</option><option>5</option><option selected>7</option></select></label>
+        <label>Time of day <input id="hour" type="time" value="18:00" required></label>
+      </div>
+      <ol id="plans"></ol>
+      <button id="schedule">Make and schedule them</button>
+      <p class="hint">Keep this page open until it finishes. They are posted as not made for kids. By scheduling them you agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+    </section>
+
+    <fieldset id="look"><legend>Colour</legend><div id="themes"></div></fieldset>
+    <button id="make">Make the video</button>
+    <div id="working" hidden><progress id="bar" max="1" value="0" aria-labelledby="step"></progress><p id="step"></p></div>
+    <p id="error" role="alert" hidden></p>
+
+    <section id="done" hidden>
+      <h2>Your video is ready</h2>
+      <div class="pair"><button id="share" class="alt">Share</button><button id="save" class="alt">Save to phone</button></div>
+      <p id="manual" class="hint">To post it, tap Share and pick YouTube, or save it and upload it in the YouTube app.</p>
+      <label>Title <input id="title" maxlength="100" autocomplete="off"></label>
+      <label>Description <textarea id="description" rows="6" maxlength="4900"></textarea></label>
+      <div id="post">
+        <label>Who can see it <select id="visibility"><option value="public">Everyone, right now</option><option value="later">Everyone, from a date I pick</option><option value="unlisted">Only people with the link</option><option value="private">Only me</option></select></label>
+        <label id="whenBox" hidden>Goes public on <input id="when" type="datetime-local"></label>
+        <label class="check"><input id="kids" type="checkbox"> This video is made for kids</label>
+        <button id="upload">Post to YouTube</button>
+        <p class="hint">By posting you confirm you have the rights to everything in the video and agree to the <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+      </div>
+    </section>
+
+    <section id="posted" hidden><h2>Posted from this phone</h2><ul id="posts"></ul></section>
+  </div>
+</main>
+
+<footer>
+  <p>Videos are made on your own device. There is no app account and no server that keeps your videos or sign-in.</p>
+  <p><a href="privacy.html">Privacy and terms</a> · <a href="LICENSES.txt">Credits</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
