@@ -62,7 +62,6 @@
       <p>Under 30 minutes, once. No bank card. The app does one small step at a time with you, and you can stop and continue later.</p>
       <ul style="padding-left:20px;margin:0">
         <li>A Google account with a YouTube channel</li>
-        <li id="needInvite">The invite link or bot file, from the friend who told you about this app</li>
       </ul>
     </div>
     <div class="card">
@@ -78,17 +77,6 @@
   <section id="v-setup" hidden>
     <div class="dim" id="stepNo"></div>
     <div class="bar" id="bar" aria-hidden="true"></div>
-
-    <div data-screen="bot" hidden>
-      <h1>Add the bot</h1>
-      <p>The person who told you about this app sent you an invite link or a bot file. Use either one.</p>
-      <label for="invite">Invite link</label>
-      <div class="paste"><input id="invite" autocomplete="off" placeholder="https://..."><button data-paste="invite">Paste</button></div>
-      <label for="botFile">Or the bot file, saved on your phone</label><input id="botFile" type="file">
-      <button class="main" id="addBot">Next</button>
-      <div class="msg" id="m-bot" role="status"></div>
-      <button id="haveBot" style="width:100%">I already set up my bot on another phone</button>
-    </div>
 
     <div data-screen="account" hidden>
       <h1>Get a free GitHub account</h1>
@@ -251,7 +239,7 @@
     <h1>Settings</h1>
     <div class="card"><h2>Channel</h2><div id="formSettings"></div>
       <button class="main" id="saveCfg">Save changes</button><div class="msg" id="mCfg" role="status"></div></div>
-    <div class="card" id="updateCard" hidden><h2>Bot update</h2><p id="updateText"></p><div id="updatePick"><label for="updateFile">New bot file</label><input id="updateFile" type="file"></div><button id="update" style="margin-top:10px">Update the bot</button><div class="msg" id="mUp" role="status"></div></div>
+    <div class="card" id="updateCard" hidden><h2>Bot update</h2><p>A new version is ready. Your settings and videos stay as they are.</p><button id="update" style="margin-top:10px">Update the bot</button><div class="msg" id="mUp" role="status"></div></div>
     <div class="card"><h2>Connections</h2><p class="dim" id="connText"></p>
       <div class="row"><button data-step="key">GitHub</button><button data-step="gemini">Gemini</button><button data-step="pixabay">Pixabay</button><button data-step="client">YouTube</button><button data-step="alerts">Alerts</button></div>
       <details><summary>Telegram, to reply to drafts from chat</summary>
@@ -260,7 +248,7 @@
         <button id="saveTg" style="margin-top:10px">Save Telegram</button><div class="msg" id="mTg" role="status"></div></details></div>
     <div class="card"><h2>Videos stuck on private?</h2><p>YouTube can lock uploads from a new Google project. Ask Google for the free review and say that you upload only to your own channel.</p>
       <a class="btn open" target="_blank" rel="noopener" href="https://support.google.com/youtube/contact/yt_api_form">Open Google's review form</a></div>
-    <div class="card"><h2>Share this app</h2><p id="shareText"></p><p>They get their own bot, and never see your keys or your channel.</p><button id="share">Share with a friend</button></div>
+    <div class="card"><h2>Share this app</h2><p>This link is all your friends need. They get their own bot, and never see your keys or your channel.</p><button id="share">Share with a friend</button></div>
     <button id="signOut">Remove my GitHub key from this phone</button>
     <p class="dim" style="margin-top:14px"><a href="privacy.html">Privacy and terms</a></p>
   </section>

@@ -3,8 +3,8 @@
 Phone app that sets up and controls your own YouTube bot. Open it at
 https://destro0007.github.io/youtube-autopilot-app/
 
-It shows one small step at a time, creates your private GitHub project and installs the bot there. You need an invite link
-or the bot file from the person who told you about the app.
+It shows one small step at a time, creates your private GitHub project and installs the bot there. The bot is
+in `bot.json`.
 
 There are no keys here. Your GitHub key stays in your browser. Your other keys and your Google sign-in are saved as
 encrypted secrets in your own private GitHub project.

@@ -77,31 +77,12 @@ async function runBot(reply = "") {
 }
 
 // ---------- installing and updating the bot ----------
-let opening = null; // the invite being opened
-let bundle = null; // the bot, once it has been opened. Its code is private, so this app doesn't contain it.
-function checkBundle(text) {
-  let b;
-  try { b = JSON.parse(text); } catch { /* handled below */ }
-  if (b?.kind !== "youtube-autopilot-bot" || !b.files?.["bot.py"] || !b.config || !b.version) throw new Error("That isn't the bot file. Ask your friend to send it again as a document.");
+/** The bot that this app installs. It is published next to this page. */
+async function openBot() {
+  const r = await fetch("bot.json", { cache: "no-store" });
+  const b = r.ok && await r.json().catch(() => null);
+  if (b?.kind !== "youtube-autopilot-bot" || !b.files?.["bot.py"] || !b.config || !b.version) throw new Error("The bot couldn't be downloaded. Try again in a minute.");
   return b;
-}
-const inviteIn = (text) => (/invite=([\w-]{43})(?![\w-])/.exec(text) || [])[1];
-/** Opens the locked copy of the bot next to this page. The key is only in the invite link, after the #, so it never reaches the web server. */
-async function openInvite(code) {
-  const r = await fetch("bot.enc", { cache: "no-store" });
-  if (!r.ok) throw new Error("This invite link doesn't work right now. Ask your friend for the bot file.");
-  const data = await r.arrayBuffer(), raw = Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-  let text;
-  try {
-    const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
-    text = new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: data.slice(0, 12) }, key, data.slice(12)));
-  } catch { throw new Error("This invite link is incomplete or too old. Ask your friend for a new one."); }
-  return checkBundle(text);
-}
-async function readBundle(input) {
-  const file = $(input).files[0];
-  if (!file) throw new Error("Choose the bot file first.");
-  return checkBundle(await file.text());
 }
 /** New projects take GitHub a few seconds to get ready. */
 async function patient(work) {
@@ -134,7 +115,7 @@ async function install(b) {
 
 // ---------- where am I ----------
 let cfg = null, state = {}, secrets = new Set(), step = "";
-const SCREENS = ["bot", "account", "key", "channel", "gemini", "pixabay", "client", "api", "signin", "alerts"];
+const SCREENS = ["account", "key", "channel", "gemini", "pixabay", "client", "api", "signin", "alerts"];
 const storiesOnly = (c) => { const s = c.stickman || {}; return !!s.enabled && !s.daily && Number(s.every) === 1 && !(c.long_form_weekdays || []).length; };
 const isUpAndRunning = () => LS.started === LS.repo || !!state.last_run;
 
@@ -145,7 +126,7 @@ async function loadRepo() {
 }
 /** The first unfinished setup step, worked out from the project itself, so setup can continue on any phone. */
 function nextStep() {
-  if (!cfg) return bundle ? "account" : "bot";
+  if (!cfg) return "account";
   if (!cfg.niche) return "channel";
   if (!secrets.has("GEMINI_API_KEY")) return "gemini";
   if (needsPixabay() && !secrets.has("PIXABAY_API_KEY") && !secrets.has("PEXELS_API_KEY")) return "pixabay";
@@ -154,7 +135,7 @@ function nextStep() {
 }
 const needsPixabay = () => !cfg || !storiesOnly(cfg);
 /** The screens this person goes through. */
-const path = () => SCREENS.filter((s) => s === "bot" ? !LS.invite : s === "pixabay" ? needsPixabay() : true);
+const path = () => SCREENS.filter((s) => s !== "pixabay" || needsPixabay());
 function show(view) {
   for (const v of ["welcome", "setup", "home", "ideas", "settings"]) $("v-" + v).hidden = v !== view;
   $("nav").hidden = !["home", "ideas", "settings"].includes(view);
@@ -177,8 +158,8 @@ function showStep(name) {
 const setupDone = () => !!cfg && nextStep() === "";
 function goOn() { const n = nextStep(); if (n) showStep(n); else { show("home"); fillHome(); } }
 $("back").onclick = () => { const all = path(), i = all.indexOf(step); if (setupDone()) show("settings"); else if (i > 0) showStep(all[i - 1]); else show("welcome"); };
-$("begin").onclick = async () => { await opening; goOn(); };
-$("haveBot").onclick = $("haveAccount").onclick = () => showStep("key");
+$("begin").onclick = goOn;
+$("haveAccount").onclick = () => showStep("key");
 for (const b of $("nav").children) b.onclick = () => { show(b.dataset.view); if (b.dataset.view !== "settings") refreshHome(); };
 for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => showStep(b.dataset.step);
 
@@ -194,16 +175,6 @@ for (const b of document.querySelectorAll("[data-paste]")) {
   box.addEventListener("paste", () => setTimeout(next));
 }
 
-// ---------- setup: the bot itself ----------
-$("botFile").onchange = () => $("addBot").click();
-onClick("addBot", "m-bot", async () => {
-  const typed = $("invite").value.trim(), code = inviteIn(typed);
-  if ($("botFile").files[0]) bundle = await readBundle("botFile");
-  else if (code) { say("m-bot", "Opening..."); bundle = await openInvite(code); LS.invite = code; }
-  else throw new Error(typed ? "That isn't a full invite link. Copy the whole link and try again." : "Paste your invite link or choose the bot file.");
-  say("m-bot", ""); showStep("account");
-});
-
 // ---------- setup: GitHub ----------
 const KEY = { name: "YouTube Autopilot app", description: "Lets the YouTube Autopilot app set up and run my bot", expires_in: "366", contents: "write", actions: "write", secrets: "write", workflows: "write" };
 const keyPage = (p) => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams(p);
@@ -217,7 +188,7 @@ async function findProject() {
   const me = await gh("/user");
   const mine = await gh(`/repos/${me.login}/${PROJECT}`, { missing: true });
   if (mine) return mine.full_name;
-  if (bundle) try {
+  try {
     say("m-key", "Creating your private project...");
     return (await gh("/user/repos", { method: "POST", body: { name: PROJECT, private: true, description: "My YouTube bot" } })).full_name;
   } catch (e) {
@@ -238,11 +209,10 @@ onClick("ghConnect", "m-key", async () => {
   $("ghToken").value = "";
   $("ghToken").placeholder = "Saved on this phone";
   if (!await gh(`/repos/${repo}/contents/.github/workflows/bot.yml`, { missing: true })) {
-    if (!bundle) { say("m-key", ""); showStep("bot"); return say("m-bot", "Your project is empty, so add the bot first.", "err"); }
     if ((await gh(`/repos/${repo}`)).private === false) throw new Error(`${repo} is public, so anyone could see your bot. Make it private in its GitHub settings, then try again.`);
     say("m-key", "Installing the bot...");
     LS.repo = repo;
-    try { await install(bundle); } catch (e) { delete LS.repo; throw e; }
+    try { await install(await openBot()); } catch (e) { delete LS.repo; throw e; }
   }
   LS.repo = repo;
   await patient(loadRepo);
@@ -520,26 +490,18 @@ function fillConnections() {
 }
 async function checkUpdate() {
   $("updateCard").hidden = true;
-  const byLink = !!LS.invite;
-  $("updatePick").hidden = byLink;
-  $("updateText").textContent = "If your friend sends you a newer bot file, choose it here. Your settings and videos stay as they are.";
-  $("shareText").textContent = byLink ? "Send your friends your invite link. It is all they need." : "Send your friends this link and the bot file.";
   try {
     const mine = await readFile(VERSION_FILE); // only projects this app installed have it
-    if (!mine) return;
-    if (byLink) {
-      if ((await openInvite(LS.invite)).version === mine.text.trim()) return;
-      $("updateText").textContent = "A new version is ready. Your settings and videos stay as they are.";
-    }
+    if (!mine || (await openBot()).version === mine.text.trim()) return;
     $("updateCard").hidden = false;
   } catch (e) { console.error(e); }
 }
 onClick("update", "mUp", async () => {
-  const b = LS.invite ? await openInvite(LS.invite) : await readBundle("updateFile");
+  const b = await openBot();
   if ((await readFile(VERSION_FILE))?.text.trim() === b.version) return say("mUp", "You already have this version.", "ok");
   say("mUp", "Updating...");
   await commit({ ...b.files, [VERSION_FILE]: b.version + "\n" }, "Update the YouTube bot");
-  $("updateFile").value = ""; say("mUp", "The bot is up to date.", "ok");
+  say("mUp", "The bot is up to date.", "ok");
 });
 onClick("saveTg", "mTg", async () => {
   const a = $("TELEGRAM_TOKEN").value.trim(), c = $("TELEGRAM_CHAT_ID").value.trim();
@@ -547,9 +509,8 @@ onClick("saveTg", "mTg", async () => {
   await putSecrets({ TELEGRAM_TOKEN: a, TELEGRAM_CHAT_ID: c }); $("TELEGRAM_TOKEN").value = ""; say("mTg", "Saved.", "ok");
 });
 $("share").onclick = async () => {
-  const url = REDIRECT + (LS.invite ? "#invite=" + LS.invite : "");
-  const data = { title: "YouTube Autopilot", text: "Set up your own free YouTube bot from your phone." + (LS.invite ? "" : " I'll send you the bot file too:"), url };
-  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(url); $("share").textContent = "Link copied"; } } catch { /* closed the share sheet */ }
+  const data = { title: "YouTube Autopilot", text: "Set up your own free YouTube bot from your phone.", url: REDIRECT };
+  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(REDIRECT); $("share").textContent = "Link copied"; } } catch { /* closed the share sheet */ }
 };
 $("signOut").onclick = () => { delete LS.ghToken; delete LS.gClientSecret; location.replace(REDIRECT); };
 
@@ -562,14 +523,7 @@ $("installApp").onclick = async () => { await prompt?.prompt(); $("installApp").
 async function start() {
   const p = new URLSearchParams(location.search);
   if (p.has("code") || p.has("error")) history.replaceState(null, "", REDIRECT); // keep the one-time code out of the history
-  const code = inviteIn(location.hash);
-  if (code) { LS.invite = code; history.replaceState(null, "", REDIRECT + location.search); }
-  if (!LS.ghToken || !LS.repo) {
-    show("welcome");
-    if (LS.invite) opening = openInvite(LS.invite).then((b) => { bundle = b; $("needInvite").hidden = true; })
-      .catch((e) => { delete LS.invite; say("m-bot", e instanceof TypeError ? "No connection. Open your invite link again when you're online." : e.message, "err"); });
-    return;
-  }
+  if (!LS.ghToken || !LS.repo) return show("welcome");
   $("ghToken").placeholder = "Saved on this phone";
   try { await loadRepo(); }
   catch (e) {
@@ -577,7 +531,6 @@ async function start() {
     showStep("key"); return say("m-key", e.message, "err");
   }
   if (p.has("code") || p.has("error")) return finishGoogle(p);
-  if (!cfg && LS.invite) bundle = await openInvite(LS.invite).catch(() => null);
   goOn();
   if (setupDone()) { loadRuns().catch(console.error); loadIdeas().catch(console.error); }
 }
