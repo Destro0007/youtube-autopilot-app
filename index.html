@@ -37,6 +37,7 @@
   .bar { display:flex; gap: 6px; margin: 4px 0 18px; } .bar i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); } .bar i.on { background: var(--ok); }
   ol.how { padding-left: 22px; margin: 0 0 8px; } ol.how > li { margin-bottom: 16px; } ol.how > li::marker { color: var(--dim); font-weight: 700; }
   .copy { display:flex; gap: 8px; align-items: center; background: var(--in); border:1px solid var(--line); border-radius: 10px; padding: 6px 6px 6px 12px; font-size: 14px; margin: 4px 0; } .copy span { flex: 1; } .copy button { min-height: 40px; padding: 6px 12px; }
+  .paste { display:flex; gap: 8px; } .paste input { flex: 1; min-width: 0; }
   .msg { margin-top: 12px; min-height: 1.5em; }
   .list > div { border-top: 1px solid var(--line); padding: 10px 0; } .list > div:first-child { border-top: 0; }
   .script { white-space: pre-wrap; background: var(--in); padding: 12px; border-radius: 10px; font-size: 15px; max-height: 300px; overflow: auto; }
@@ -55,13 +56,12 @@
     <p>It finds trending ideas, writes a script, makes the video with a voice and captions, and uploads it to your channel. It runs in your own free GitHub account, so your phone can be off.</p>
     <button class="btn" id="installApp" hidden>Add this app to my home screen</button>
     <div class="card" style="margin-top:14px">
+      <h2>What the app does for you</h2>
+      <ul style="padding-left:20px;margin:0 0 16px"><li>Creates your private project and installs the bot</li><li>Checks every key and stores it safely</li><li>Sets the timer and makes your first video</li></ul>
       <h2>What you need</h2>
-      <p>About 30 minutes, once. No bank card.</p>
+      <p>Under 30 minutes, once. No bank card. The app does one small step at a time with you, and you can stop and continue later.</p>
       <ul style="padding-left:20px;margin:0">
         <li>A Google account with a YouTube channel</li>
-        <li>A free GitHub account</li>
-        <li>The bot file, from the friend who told you about this app</li>
-        <li>Two free keys, which this app helps you get</li>
       </ul>
     </div>
     <div class="card">
@@ -73,95 +73,132 @@
     <p class="dim" style="margin-top:14px">This app has no server. Your keys go straight from this phone to your own GitHub account. <a href="privacy.html">Privacy</a></p>
   </section>
 
-  <!-- Setup -->
+  <!-- Setup: one thing to do on each screen -->
   <section id="v-setup" hidden>
     <div class="dim" id="stepNo"></div>
     <div class="bar" id="bar" aria-hidden="true"></div>
 
-    <div id="step1" hidden>
-      <h1>Connect GitHub</h1>
-      <p>GitHub is the free service that runs your bot.</p>
+    <div data-screen="account" hidden>
+      <h1>Get a free GitHub account</h1>
+      <p>GitHub runs your bot, so your phone can be off. Make an account, confirm your email, then come back here.</p>
+      <a class="btn open" target="_blank" rel="noopener" href="https://github.com/signup">Open GitHub sign-up</a>
+      <button class="main" id="haveAccount">I have an account</button>
+    </div>
+
+    <div data-screen="key" hidden>
+      <h1>Let the app set up your bot</h1>
+      <p>Make a key on GitHub. The app then creates a private project for you and installs the bot in it.</p>
       <ol class="how">
-        <li>Choose the bot file your friend sent you. Save it to your phone first.
-          <label for="botFile">Bot file</label><input id="botFile" type="file">
-          <div class="dim" id="botFileName" role="status"></div></li>
-        <li>Make an account, or sign in if you have one.
-          <a class="btn open" target="_blank" rel="noopener" href="https://github.com/signup">Open GitHub sign-up</a></li>
-        <li>Create the project for your bot. Everything is filled in, so just press <b>Create repository</b>.
-          <a class="btn open" id="newRepo" target="_blank" rel="noopener">Create my project</a>
-          <span class="dim">It is a private project, so only you can see it. GitHub gives you 2,000 free minutes a month, and the bot is set to stay under that.</span></li>
-        <li>Make a key that lets this app set up the project. Under <b>Repository access</b> choose <b>Only select repositories</b> and pick <b>my-youtube-bot</b>. The permissions are already filled in. Press <b>Generate token</b> and copy it.
+        <li>Open GitHub. The form is already filled in.
           <a class="btn open" id="newToken" target="_blank" rel="noopener">Make the key</a></li>
+        <li>Under <b>Repository access</b> choose <b>All repositories</b>.</li>
+        <li>Press <b>Generate token</b> at the bottom, then copy the key.</li>
         <li>Paste it here.
           <label for="ghToken">GitHub key</label>
-          <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_...">
-        </li>
+          <div class="paste"><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_..."><button data-paste="ghToken">Paste</button></div></li>
       </ol>
+      <details id="narrow"><summary>I use GitHub for other projects too</summary>
+        <p>Then give the app a key that opens only the bot's project.</p>
+        <ol class="how">
+          <li>Press <b>Create repository</b>. Everything is filled in.
+            <a class="btn open" id="newRepo" target="_blank" rel="noopener">Create my project</a></li>
+          <li>Make the key. Choose <b>Only select repositories</b> and pick <b>my-youtube-bot</b>. Then paste it above.
+            <a class="btn open" id="newTokenNarrow" target="_blank" rel="noopener">Make a key for one project</a></li>
+        </ol></details>
       <div id="repoBox" hidden><label for="repo">Project</label><select id="repo"></select></div>
-      <button class="main" id="ghConnect">Connect and install the bot</button>
-      <div class="msg" id="m1" role="status"></div>
+      <button class="main" id="ghConnect">Create my bot</button>
+      <div class="msg" id="m-key" role="status"></div>
     </div>
 
-    <div id="step2" hidden>
+    <div data-screen="channel" hidden>
       <h1>Your channel</h1>
-      <p>You can change all of this later.</p>
+      <p>Pick a topic and you're set. You can change all of this later.</p>
       <div id="formSetup"></div>
       <button class="main" id="saveChannel">Save and continue</button>
-      <div class="msg" id="m2" role="status"></div>
+      <div class="msg" id="m-channel" role="status"></div>
     </div>
 
-    <div id="step3" hidden>
-      <h1>Free keys</h1>
-      <p>These let the bot write scripts and find free stock video. The app checks each key before saving it.</p>
-      <ol class="how">
-        <li>Gemini writes the scripts. Sign in with Google, press <b>Create API key</b> and copy it.
-          <a class="btn open" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Get my Gemini key</a>
-          <label for="GEMINI_API_KEY">Gemini key</label><input id="GEMINI_API_KEY" type="password" autocomplete="off"></li>
-        <li id="pixabayStep">Pixabay has the stock video. Sign up, then find <b>Your API key</b> on this page.
-          <a class="btn open" target="_blank" rel="noopener" href="https://pixabay.com/api/docs/">Get my Pixabay key</a>
-          <label for="PIXABAY_API_KEY">Pixabay key</label><input id="PIXABAY_API_KEY" type="password" autocomplete="off"></li>
-      </ol>
-      <button class="main" id="saveKeys">Check and save</button>
-      <div class="msg" id="m3" role="status"></div>
+    <div data-screen="gemini" hidden>
+      <h1>Key for writing scripts</h1>
+      <p>Google's Gemini writes your scripts for free. Sign in, press <b>Create API key</b> and copy it.</p>
+      <a class="btn open" target="_blank" rel="noopener" href="https://aistudio.google.com/apikey">Get my Gemini key</a>
+      <label for="GEMINI_API_KEY">Gemini key</label>
+      <div class="paste"><input id="GEMINI_API_KEY" type="password" autocomplete="off"><button data-paste="GEMINI_API_KEY">Paste</button></div>
+      <button class="main" id="saveGemini">Check and save</button>
+      <div class="msg" id="m-gemini" role="status"></div>
     </div>
 
-    <div id="step4" hidden>
-      <h1>Connect your YouTube channel</h1>
-      <p>This is the longest step. Google asks everyone to register a small app of their own before anything can upload for them. Use the Google account that owns the channel each time.</p>
+    <div data-screen="pixabay" hidden>
+      <h1>Key for stock video</h1>
+      <p>Pixabay has the free video clips. Sign up, then find <b>Your API key</b> on the page and copy it.</p>
+      <a class="btn open" target="_blank" rel="noopener" href="https://pixabay.com/api/docs/">Get my Pixabay key</a>
+      <label for="PIXABAY_API_KEY">Pixabay key</label>
+      <div class="paste"><input id="PIXABAY_API_KEY" type="password" autocomplete="off"><button data-paste="PIXABAY_API_KEY">Paste</button></div>
+      <button class="main" id="savePixabay">Check and save</button>
+      <div class="msg" id="m-pixabay" role="status"></div>
+    </div>
+
+    <div data-screen="client" hidden>
+      <h1>Make your upload pass</h1>
+      <p>Google wants everyone to have their own pass for uploads. Use the Google account that owns your YouTube channel.</p>
       <ol class="how">
-        <li>Create a project. Any name works.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Create Google project</a></li>
-        <li>Turn on YouTube uploads. Check that your new project is chosen at the top, then press <b>Enable</b>.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/library/youtube.googleapis.com">Turn on YouTube</a></li>
-        <li>Press <b>Get started</b>. Give it a name, choose your email, and choose <b>External</b>. Finish.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/branding">Name the app</a></li>
-        <li>Press <b>Publish app</b> and confirm. If you skip this, the bot is signed out after 7 days.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Publish the app</a></li>
-        <li>Choose <b>Web application</b>. Under <b>Authorized redirect URIs</b> press <b>Add URI</b> and paste this address:
-          <div class="copy"><span id="redirectUri"></span><button id="copyUri">Copy</button></div>
-          Press <b>Create</b>. Google shows a Client ID and a Client secret. Copy both.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Create the client</a></li>
-        <li>Paste them here.
-          <label for="gClientId">Client ID</label><input id="gClientId" autocomplete="off" placeholder="...apps.googleusercontent.com">
-          <label for="gClientSecret">Client secret</label><input id="gClientSecret" type="password" autocomplete="off" placeholder="GOCSPX-..."></li>
+        <li>Copy this address. You need it on the next page.
+          <div class="copy"><span id="redirectUri"></span><button id="copyUri">Copy</button></div></li>
+        <li>Open Google. Create a project if it asks, and keep <b>Web application</b> chosen.
+          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/overview/personal?clientType=web">Open Google</a></li>
+        <li>Under <b>Authorized redirect URIs</b> add the address you copied. Accept the terms and press <b>Continue</b>.</li>
+        <li>Press <b>Download JSON</b> before you close the box, because Google shows it only once. Then choose that file here.
+          <label for="gFile">Downloaded file</label><input id="gFile" type="file"></li>
       </ol>
-      <p class="dim">Next, Google says it hasn't verified this app. That is expected, because the app is your own. Press <b>Advanced</b>, then <b>Go to</b> your app, and tick every box.</p>
+      <details id="typeClient"><summary>Type the ID and secret instead</summary>
+        <label for="gClientId">Client ID</label><input id="gClientId" autocomplete="off" placeholder="...apps.googleusercontent.com">
+        <label for="gClientSecret">Client secret</label><input id="gClientSecret" type="password" autocomplete="off" placeholder="GOCSPX-..."></details>
+      <details><summary>Google's page looks different</summary>
+        <p>Do it the longer way, in this order.</p>
+        <ol class="how">
+          <li><a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Create a Google project</a></li>
+          <li>Press <b>Get started</b>, name the app, and choose <b>External</b>.
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/branding">Name the app</a></li>
+          <li>Press <b>Publish app</b>. If you skip this, the bot is signed out after 7 days.
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Publish the app</a></li>
+          <li>Choose <b>Web application</b>, add the address from above under <b>Authorized redirect URIs</b>, and press <b>Create</b>.
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Create the pass</a></li>
+        </ol>
+        <p class="dim">With this way, Google later says it hasn't verified the app. That is expected, because the app is your own. Press <b>Advanced</b>, then <b>Go to</b> your app.</p></details>
+      <button class="main" id="saveClient">Next</button>
+      <div class="msg" id="m-client" role="status"></div>
+    </div>
+
+    <div data-screen="api" hidden>
+      <h1>Turn on YouTube</h1>
+      <p>Press <b>Enable</b> on Google's page, then come back. If you see <b>Manage</b> instead, it is already on.</p>
+      <a class="btn open" id="enableApi" target="_blank" rel="noopener">Turn on YouTube</a>
+      <button class="main" id="apiOn">I turned it on</button>
+      <div class="msg" id="m-api" role="status"></div>
+    </div>
+
+    <div data-screen="signin" hidden>
+      <h1>Connect your channel</h1>
+      <p>Sign in with the Google account you just used, choose your channel, and tick every box. Google then brings you back here.</p>
       <button class="main" id="gConnect">Sign in with Google</button>
-      <div class="msg" id="m4" role="status"></div>
+      <div class="msg" id="m-signin" role="status"></div>
     </div>
 
-    <div id="step5" hidden>
+    <div data-screen="alerts" hidden>
       <h1>Get alerts and start</h1>
       <p>The bot tells you on your phone when a draft or video is ready.</p>
       <ol class="how">
         <li>Install the free ntfy app.
           <a class="btn open" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=io.heckel.ntfy">Get ntfy on Google Play</a></li>
-        <li>In ntfy press <b>+</b> and paste this private name. Don't share it, because anyone who knows it can read your alerts.
-          <div class="copy"><span id="topicText"></span><button id="copyTopic">Copy</button></div>
+        <li>Connect it to your bot.
+          <a class="btn open" id="ntfyLink">Turn on my alerts</a>
           <button id="testAlert">Send a test alert</button></li>
       </ol>
+      <details><summary>The alerts button does nothing</summary>
+        <p>In ntfy press <b>+</b> and paste this private name. Don't share it, because anyone who knows it can read your alerts.</p>
+        <div class="copy"><span id="topicText"></span><button id="copyTopic">Copy</button></div></details>
       <button class="main" id="startBot">Make my first video</button>
-      <div class="msg" id="m5" role="status"></div>
+      <div class="msg" id="m-alerts" role="status"></div>
     </div>
     <button id="back" style="margin-top:8px">Back</button>
   </section>
@@ -202,16 +239,16 @@
     <h1>Settings</h1>
     <div class="card"><h2>Channel</h2><div id="formSettings"></div>
       <button class="main" id="saveCfg">Save changes</button><div class="msg" id="mCfg" role="status"></div></div>
-    <div class="card" id="updateCard" hidden><h2>Bot update</h2><p>If your friend sends you a newer bot file, choose it here. Your settings and videos stay as they are.</p><label for="updateFile">New bot file</label><input id="updateFile" type="file"><button id="update" style="margin-top:10px">Update the bot</button><div class="msg" id="mUp" role="status"></div></div>
+    <div class="card" id="updateCard" hidden><h2>Bot update</h2><p>A new version is ready. Your settings and videos stay as they are.</p><button id="update" style="margin-top:10px">Update the bot</button><div class="msg" id="mUp" role="status"></div></div>
     <div class="card"><h2>Connections</h2><p class="dim" id="connText"></p>
-      <div class="row"><button data-step="1">GitHub</button><button data-step="3">Keys</button><button data-step="4">YouTube</button><button data-step="5">Alerts</button></div>
+      <div class="row"><button data-step="key">GitHub</button><button data-step="gemini">Gemini</button><button data-step="pixabay">Pixabay</button><button data-step="client">YouTube</button><button data-step="alerts">Alerts</button></div>
       <details><summary>Telegram, to reply to drafts from chat</summary>
         <label for="TELEGRAM_TOKEN">Bot token</label><input id="TELEGRAM_TOKEN" type="password" autocomplete="off">
         <label for="TELEGRAM_CHAT_ID">Chat ID</label><input id="TELEGRAM_CHAT_ID" autocomplete="off">
         <button id="saveTg" style="margin-top:10px">Save Telegram</button><div class="msg" id="mTg" role="status"></div></details></div>
     <div class="card"><h2>Videos stuck on private?</h2><p>YouTube can lock uploads from a new Google project. Ask Google for the free review and say that you upload only to your own channel.</p>
       <a class="btn open" target="_blank" rel="noopener" href="https://support.google.com/youtube/contact/yt_api_form">Open Google's review form</a></div>
-    <div class="card"><h2>Share this app</h2><p>Send your friends this link and the bot file. They get their own bot, and never see your keys or your channel.</p><button id="share">Share with a friend</button></div>
+    <div class="card"><h2>Share this app</h2><p>This link is all your friends need. They get their own bot, and never see your keys or your channel.</p><button id="share">Share with a friend</button></div>
     <button id="signOut">Remove my GitHub key from this phone</button>
     <p class="dim" style="margin-top:14px"><a href="privacy.html">Privacy and terms</a></p>
   </section>
@@ -237,6 +274,7 @@
   </select>
   <p class="dim" id="modeHint" style="margin:6px 0 0"></p>
   <div id="timeBox"><label for="c_time">Story episodes go public at (your time)</label><input id="c_time" type="time"></div>
+  <details><summary>More options: country, narrator, long videos</summary>
   <label for="c_region">Country for trends</label><input id="c_region" maxlength="2" autocapitalize="characters" placeholder="IN, US, GB">
   <label for="c_voice">Narrator</label>
   <select id="c_voice">
@@ -246,7 +284,6 @@
     <option value="en-IN-NeerjaNeural">Neerja, Indian woman</option>
     <option value="en-GB-RyanNeural">Ryan, British man</option>
   </select>
-  <details><summary>More options</summary>
     <label for="c_keywords">Words that fit your topic, separated by commas</label><input id="c_keywords">
     <label for="c_news_queries">News searches, separated by commas</label><input id="c_news_queries">
     <div id="longBox"><label for="c_long">Weekly long video</label>
