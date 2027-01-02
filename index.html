@@ -147,39 +147,39 @@
 
     <div data-screen="client" hidden>
       <h1>Make your upload pass</h1>
-      <p>Google wants everyone to have their own pass for uploads. Any Google account works, as long as you use <b>the one that owns this YouTube channel</b>.</p>
+      <p>Google wants everyone to have their own pass for uploads. You make it once, and it works for all your own Google accounts and channels. Don't share it, because YouTube doesn't allow that.</p>
+      <button id="samePass" style="width:100%;margin-bottom:14px" hidden>Use the pass I already made</button>
       <ol class="how">
-        <li>Copy this address. You need it on the next page.
-          <div class="copy"><span id="redirectUri"></span><button id="copyUri">Copy</button></div></li>
-        <li>Open Google and tap the round picture at the top right. Check that it is this channel's account, or switch to it. Create a project if it asks, and keep <b>Web application</b> chosen.
-          <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/overview/personal?clientType=web">Open Google</a></li>
-        <li>Under <b>Authorized redirect URIs</b> add the address you copied. Accept the terms and press <b>Continue</b>.</li>
-        <li>Press <b>Download JSON</b> before you close the box, because Google shows it only once. Then choose that file here.
+        <li>Make a new project. Google first asks which account to use. Any of yours is fine, but choose the <b>same one for every button on this page</b>.
+          <div class="copy"><span id="t_project">my-channels</span><button data-copy="t_project">Copy</button></div>
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Create a project</a></li>
+        <li>Check that the new project is chosen at the top, then press <b>Get started</b>. Give the app name below, choose your email, then <b>External</b>, then your email again. Agree and press <b>Create</b>.
+          <div class="copy"><span id="t_name">My channel bot</span><button data-copy="t_name">Copy</button></div>
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/branding">Name the app</a></li>
+        <li>On that same page, <b>Branding</b>, fill in these three and press <b>Save</b>. First the home page, then the privacy policy, then the authorized domain.
+          <div class="copy"><span id="t_home"></span><button data-copy="t_home">Copy</button></div><div class="copy"><span id="t_privacy"></span><button data-copy="t_privacy">Copy</button></div><div class="copy"><span id="t_domain"></span><button data-copy="t_domain">Copy</button></div></li>
+        <li>Press <b>Publish app</b>, then <b>Confirm</b>. Without this, Google signs the bot out after 7 days.
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Publish the app</a></li>
+        <li>Choose <b>Web application</b>. Under <b>Authorized redirect URIs</b> add the address below and press <b>Create</b>. Then press <b>Download JSON</b>, because Google shows it only once.
+          <div class="copy"><span id="redirectUri"></span><button id="copyUri">Copy</button></div>
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Create the pass</a></li>
+        <li>Choose that file here.
           <label for="gFile">Downloaded file</label><input id="gFile" type="file"></li>
       </ol>
       <details id="typeClient"><summary>Type the ID and secret instead</summary>
         <label for="gClientId">Client ID</label><input id="gClientId" autocomplete="off" placeholder="...apps.googleusercontent.com">
         <label for="gClientSecret">Client secret</label><input id="gClientSecret" type="password" autocomplete="off" placeholder="GOCSPX-..."></details>
-      <details id="anyAccount"><summary>One pass for several Google accounts</summary>
-        <p>The pass above works only for the account that made it. A pass made this longer way works for all your own accounts. Keep it to yourself, because YouTube doesn't allow sharing it.</p>
-        <ol class="how">
-          <li>Make a new project. An old one can't be changed to this kind.
-            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/projectcreate">Create a Google project</a></li>
-          <li>Press <b>Get started</b>, name the app, and choose <b>External</b>.
-            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/branding">Name the app</a></li>
-          <li>Press <b>Publish app</b>. If you skip this, only test users can sign in, and the bot is signed out after 7 days.
-            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience">Publish the app</a></li>
-          <li>Choose <b>Web application</b>, add the address from above under <b>Authorized redirect URIs</b>, and press <b>Create</b>. Download the JSON and choose it above.
-            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/clients/create">Create the pass</a></li>
-        </ol>
-        <p class="dim">Google later says it hasn't verified the app. That is expected, because the app is your own. Press <b>Advanced</b>, then <b>Go to</b> your app. If <b>Publish app</b> stays grey, use the first way instead, with one pass for each account.</p></details>
+      <details id="quickPass"><summary>"Publish app" stays grey</summary>
+        <p>First check that all three addresses in step 3 are saved. If it is still grey, use Google's short form. That pass works <b>only for the exact account that makes it</b>, and not for a channel that you added with "Create a channel".</p>
+        <p>Make it with the account that owns the channel. Add the same address under <b>Authorized redirect URIs</b>, and download the JSON.</p>
+            <a class="btn open" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/overview/personal?clientType=web">Open the short form</a></details>
       <button class="main" id="saveClient">Next</button>
       <div class="msg" id="m-client" role="status"></div>
     </div>
 
     <div data-screen="api" hidden>
       <h1>Turn on YouTube</h1>
-      <p>Press <b>Enable</b> on Google's page, then come back. If you see <b>Manage</b> instead, it is already on.</p>
+      <p>Choose the account that made the upload pass. Press <b>Enable</b> on Google's page, then come back. If you see <b>Manage</b> instead, it is already on.</p>
       <a class="btn open" id="enableApi" target="_blank" rel="noopener">Turn on YouTube</a>
       <button class="main" id="apiOn">I turned it on</button>
       <div class="msg" id="m-api" role="status"></div>
@@ -187,11 +187,12 @@
 
     <div data-screen="signin" hidden>
       <h1>Connect your channel</h1>
-      <p>Sign in with the Google account you just used, choose your channel, and tick every box. Google then brings you back here.</p>
+      <p>Sign in with the Google account of this channel, choose the channel, and tick every box. Google then brings you back here.</p>
+      <p class="dim">Google says it hasn't verified the app. That is expected, because the app is your own. Press <b>Advanced</b>, then <b>Go to</b> your app.</p>
       <button class="main" id="gConnect">Sign in with Google</button>
       <div class="msg" id="m-signin" role="status"></div>
-      <details><summary>Google says "Access blocked"</summary>
-        <p>If the error is <b>client_user_mismatch</b>, the pass was made with another Google account. Sign in with the account that made it, or make a new pass with this channel's account.</p>
+      <details id="blocked"><summary>Google says "Access blocked"</summary>
+        <p>If the error is <b>client_user_mismatch</b>, this pass works only for the account that made it. Signing in again doesn't help with another account or channel. Make a new pass, which works for all of them.</p>
         <button data-step="client">Make a new pass</button></details>
     </div>
 

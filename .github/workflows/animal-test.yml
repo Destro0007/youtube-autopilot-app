@@ -1,0 +1,23 @@
+name: animal test
+# Checks the story writer and the bot, and that Wikipedia still answers the way the writer expects.
+on:
+  push: {branches: ["claude/**"], paths: ["animal-bot/**", ".github/workflows/animal-test.yml"]}
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: animal-bot/setup.sh
+      - run: python animal-bot/tests/test_bot.py
+      - run: |
+          cd animal-bot && python - <<'P'
+          import writer
+          for titles in writer.ARTICLES.values():
+              for t in titles:
+                  a = writer.read(t); print(a["title"], len(a["text"]), a["url"]); assert len(a["text"]) > 2000 and a["url"].startswith("https://en.wikipedia.org/")
+          P

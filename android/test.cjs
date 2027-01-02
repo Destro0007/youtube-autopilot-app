@@ -6,7 +6,10 @@ const PKG = "io.github.destro0007.autopilot", out = process.argv[2];
   const sh = async (c) => (await d.shell(c)).toString(), shot = (n) => d.screenshot({ path: path.join(out, n + ".png") });
   const front = async () => (await sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1")).trim();
   const wait = async (what, test) => { for (let i = 0; i < 40; i++) { if (await test()) return; await new Promise((r) => setTimeout(r, 1000)); } await shot("failed"); throw new Error("Waited too long for: " + what + " | " + await front()); };
+  // The slow virtual phone's own home screen can stop answering. Its warning takes the focus, and without focus Android refuses the clipboard.
+  await sh("settings put global hide_error_dialogs 1"); await sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS");
   await sh(`am start -n ${PKG}/.MainActivity`);
+  await wait("the app in focus", async () => (await sh("dumpsys window | grep mCurrentFocus")).includes(PKG));
   const clicks = async (p, css) => p.evaluate((c) => { const b = document.querySelector(c); if (!b || !b.offsetParent) throw new Error(c + " isn't on the screen"); setTimeout(() => b.click()); }, css); // the slow virtual phone sometimes stops drawing, which Playwright's own click waits for
   const page = async () => (await d.webView({ pkg: PKG })).page();
   let p = await page();
