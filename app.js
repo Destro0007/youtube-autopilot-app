@@ -19,8 +19,9 @@ function addChannel() {
 }
 /** Takes a channel off this phone. Its bot keeps running on GitHub. */
 function forget(id) {
-  for (const k of Object.keys(localStorage)) if (id ? k.startsWith(`ch:${id}:`) : !/^(ch:|channels$|current$|ntfy$)/.test(k)) localStorage.removeItem(k);
+  for (const k of Object.keys(localStorage)) if (id ? k.startsWith(`ch:${id}:`) : !/^(ch:|channels$|current$|ntfy$|pass$)/.test(k)) localStorage.removeItem(k);
   const left = channels().filter((c) => c.id !== id);
+  if (!left.length) localStorage.removeItem("pass");
   localStorage.setItem("channels", JSON.stringify(left.length ? left : [{ id: "" }]));
   goTo(left[0]?.id ?? "");
 }
@@ -185,6 +186,7 @@ function showStep(name) {
   $("back").textContent = setupDone() ? "Close" : "Back";
   if (name === "key") keyScreenText();
   if (name === "channel") placeForm("formSetup");
+  if (name === "client") $("samePass").hidden = !savedPass();
   if (name === "api") $("enableApi").href = "https://console.cloud.google.com/apis/library/youtube.googleapis.com?" + new URLSearchParams({ project: LS.gProject || (LS.gClientId || "").split("-")[0] });
 }
 const setupDone = () => !!cfg && nextStep() === "";
@@ -376,14 +378,22 @@ keyScreen("saveGemini", "m-gemini", "GEMINI_API_KEY", "Gemini", (k) => works("ht
 keyScreen("savePixabay", "m-pixabay", "PIXABAY_API_KEY", "Pixabay", (k) => works("https://pixabay.com/api/?per_page=3&q=food&key=" + encodeURIComponent(k)));
 
 // ---------- setup: YouTube ----------
-$("redirectUri").textContent = REDIRECT;
+$("redirectUri").textContent = $("t_home").textContent = REDIRECT;
+$("t_privacy").textContent = REDIRECT + "privacy.html"; $("t_domain").textContent = location.hostname;
+/** The pass of another channel on this phone, kept after its sign-in so the next channel can skip Google's forms. */
+const savedPass = () => JSON.parse(localStorage.getItem("pass") || "null");
+$("samePass").onclick = () => { const c = savedPass(); LS.gClientId = c.id; LS.gClientSecret = c.secret; LS.apiOn = "1"; showStep("signin"); };
+/** Back from Google without an answer: that is what "Access blocked" looks like from here. */
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && step === "signin" && !$("v-setup").hidden && LS.gState) { $("blocked").open = true; say("m-signin", "Google didn't finish the sign-in. If it said Access blocked, make a new pass below."); }
+});
 /** Google's downloaded file has the ID, the secret and the address, so the usual mistakes can be caught here. */
 function readClient(text) {
   let f;
   try { f = JSON.parse(text); } catch { /* handled below */ }
   if (f?.installed) throw new Error("This pass is for a desktop app. Make a new one and keep Web application chosen.");
   if (!f?.web?.client_id || !f.web.client_secret) throw new Error("That isn't the file from Google. Choose the one called client_secret...json in your downloads.");
-  if (!(f.web.redirect_uris || []).includes(REDIRECT)) throw new Error("The address from step 1 is missing or different in this pass. Make a new pass and paste the address under Authorized redirect URIs.");
+  if (!(f.web.redirect_uris || []).includes(REDIRECT)) throw new Error("The address from step 5 is missing or different in this pass. Make a new pass and paste the address under Authorized redirect URIs.");
   return { id: f.web.client_id, secret: f.web.client_secret, project: f.web.project_id || "" };
 }
 $("gFile").onchange = () => $("saveClient").click();
@@ -444,6 +454,7 @@ async function completeGoogle(t) {
   if (LS.channel && (LS.channelId ? LS.channelId !== id : LS.channel !== name) && !confirm(`This bot posts to ${LS.channel} now. Should it post to ${name} instead?\n\nTo keep both, press Cancel, then use "Add another channel" in Settings.`))
     throw new Error(`Nothing was changed. This bot still posts to ${LS.channel}.`);
   await putSecrets({ YT_CLIENT_ID: LS.gClientId, YT_CLIENT_SECRET: LS.gClientSecret, YT_REFRESH_TOKEN: t.refresh_token });
+  localStorage.setItem("pass", JSON.stringify({ id: LS.gClientId, secret: LS.gClientSecret }));
   for (const k of ["gClientSecret", "gProject", "apiOn"]) delete LS[k];
   waiting = null; secrets.add("YT_REFRESH_TOKEN"); LS.channel = name; LS.channelId = id;
   goOn();
@@ -455,10 +466,10 @@ async function completeGoogle(t) {
 function topic() { let t = localStorage.getItem("ntfy"); if (!t) localStorage.setItem("ntfy", t = "yt-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20)); return t; }
 $("topicText").textContent = topic();
 $("ntfyLink").href = `ntfy://ntfy.sh/${topic()}?display=YouTube%20bot`;
-for (const [b, t] of [["copyUri", "redirectUri"], ["copyTopic", "topicText"]])
-  $(b).onclick = async () => {
-    try { Phone ? Phone.copy($(t).textContent) : await navigator.clipboard.writeText($(t).textContent); $(b).textContent = "Copied"; } catch { getSelection().selectAllChildren($(t)); }
-    setTimeout(() => { $(b).textContent = "Copy"; }, 2000);
+for (const [b, t] of [[$("copyUri"), "redirectUri"], [$("copyTopic"), "topicText"], ...[...document.querySelectorAll("[data-copy]")].map((b) => [b, b.dataset.copy])])
+  b.onclick = async () => {
+    try { Phone ? Phone.copy($(t).textContent) : await navigator.clipboard.writeText($(t).textContent); b.textContent = "Copied"; } catch { getSelection().selectAllChildren($(t)); }
+    setTimeout(() => { b.textContent = "Copy"; }, 2000);
   };
 onClick("testAlert", "m-alerts", async () => {
   const r = await fetch("https://ntfy.sh/" + topic(), { method: "POST", body: "Alerts from your YouTube bot work." });
