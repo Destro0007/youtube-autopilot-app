@@ -19,12 +19,12 @@ const PKG = "io.github.destro0007.autopilot", out = process.argv[2];
   await p.click("#haveAccount"); await p.getByText("The project is public").waitFor(); await shot("3-key");
   await sh("input keyevent 4"); await p.getByText("Get a free GitHub account").waitFor(); // the phone's back button goes one step back
   await p.click("#haveAccount"); await p.click("[data-paste=ghToken]"); await p.getByText("GitHub didn't accept the key").waitFor(); // pasted, and GitHub answered
-  await p.click("#newToken"); await wait("GitHub in the browser", async () => !(await front()).includes(PKG)); await shot("4-browser");
+  await p.evaluate(() => setTimeout(() => document.getElementById("newToken").click())); await wait("GitHub in the browser", async () => !(await front()).includes(PKG)); await shot("4-browser");
   await sh(`am start -n ${PKG}/.MainActivity`); await wait("the app again", async () => (await front()).includes(PKG));
   // Google's sign-in opens in the browser, and the answer comes back into the app
-  await p.evaluate(() => { localStorage.gClientId = "1.apps.googleusercontent.com"; localStorage.gClientSecret = "s"; document.getElementById("gConnect").click(); });
+  await p.evaluate(() => { localStorage.gClientId = "1.apps.googleusercontent.com"; localStorage.gClientSecret = "s"; setTimeout(() => document.getElementById("gConnect").click()); });
   await wait("Google in the browser", async () => !(await front()).includes(PKG)); await new Promise((r) => setTimeout(r, 6000)); await shot("5-google");
-  const state = await p.evaluate(() => localStorage.gState); assert.match(state, /^app\./);
+  p = await page(); const state = await p.evaluate(() => localStorage.gState); assert.match(state, /^app\./);
   await p.evaluate(() => { localStorage.ghToken = "x"; localStorage.repo = "friend/x"; });
   await sh(`am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'ytautopilot://back?code=abc\\&state=${state}'`);
   await wait("the app after the sign-in", async () => (await front()).includes(PKG));
