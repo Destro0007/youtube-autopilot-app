@@ -7,6 +7,7 @@ const PKG = "io.github.destro0007.autopilot", out = process.argv[2];
   const front = async () => (await sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' | head -1")).trim();
   const wait = async (what, test) => { for (let i = 0; i < 40; i++) { if (await test()) return; await new Promise((r) => setTimeout(r, 1000)); } await shot("failed"); throw new Error("Waited too long for: " + what + " | " + await front()); };
   await sh(`am start -n ${PKG}/.MainActivity`);
+  const clicks = async (p, css) => p.evaluate((c) => { const b = document.querySelector(c); if (!b || !b.offsetParent) throw new Error(c + " isn't on the screen"); setTimeout(() => b.click()); }, css); // the slow virtual phone sometimes stops drawing, which Playwright's own click waits for
   const page = async () => (await d.webView({ pkg: PKG })).page();
   let p = await page();
   await p.getByText("What should this channel make?").waitFor(); await shot("1-welcome");
@@ -15,10 +16,10 @@ const PKG = "io.github.destro0007.autopilot", out = process.argv[2];
   assert.equal(await p.evaluate(() => fetch("https://api.github.com/zen").then((r) => r.ok || r.status === 403)), true); // the page may talk to GitHub
   await p.evaluate(() => AutopilotApp.copy("github_pat_test"));
   await wait("copy and paste", () => p.evaluate(() => AutopilotApp.paste() === "github_pat_test"));
-  await p.selectOption("#w_kind", "animals"); await p.click("#begin"); await p.getByText("Get a free GitHub account").waitFor(); await shot("2-account");
-  await p.click("#haveAccount"); await p.getByText("The project is public").waitFor(); await shot("3-key");
+  await p.selectOption("#w_kind", "animals"); await clicks(p, "#begin"); await p.getByText("Get a free GitHub account").waitFor(); await shot("2-account");
+  await clicks(p, "#haveAccount"); await p.getByText("The project is public").waitFor(); await shot("3-key");
   await sh("input keyevent 4"); await p.getByText("Get a free GitHub account").waitFor(); // the phone's back button goes one step back
-  await p.click("#haveAccount"); await p.click("[data-paste=ghToken]"); await p.getByText("GitHub didn't accept the key").waitFor(); // pasted, and GitHub answered
+  await clicks(p, "#haveAccount"); await clicks(p, "[data-paste=ghToken]"); await p.getByText("GitHub didn't accept the key").waitFor(); // pasted, and GitHub answered
   await p.evaluate(() => setTimeout(() => document.getElementById("newToken").click())); await wait("GitHub in the browser", async () => !(await front()).includes(PKG)); await shot("4-browser");
   await sh(`am start -n ${PKG}/.MainActivity`); await wait("the app again", async () => (await front()).includes(PKG));
   // Google's sign-in opens in the browser, and the answer comes back into the app
@@ -31,4 +32,4 @@ const PKG = "io.github.destro0007.autopilot", out = process.argv[2];
   p = await page(); await p.getByText("GitHub didn't accept the key").waitFor(); // the pretend key is refused, so it asks for the key again
   await p.getByText("Let the app set up your bot").waitFor(); assert.equal(await p.evaluate(() => location.search), ""); await shot("6-back");
   await d.close(); console.log("Android test passed");
-})().catch((e) => { console.error(e); process.exit(1); });
+})().catch(async (e) => { console.error(e); try { const [d] = await _android.devices(); await d.screenshot({ path: path.join(out, "failed.png") }); console.error((await d.shell("dumpsys window | grep mCurrentFocus")).toString()); } catch { /* no phone left */ } process.exit(1); });
