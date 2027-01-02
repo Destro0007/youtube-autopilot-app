@@ -172,13 +172,16 @@ def ball(r, m, at=(0, 0, 0), parent=None, scale=(1, 1, 1), seg=24):
     return o
 
 
-def tube(points, radius, m, parent=None, at=(0, 0, 0)):
+def tube(points, radius, m, parent=None, at=(0, 0, 0), taper=None):
     c = bpy.data.curves.new("tube", "CURVE")
     c.dimensions, c.bevel_depth, c.bevel_resolution = "3D", radius, 3
     s = c.splines.new("NURBS" if len(points) > 2 else "POLY")
     s.points.add(len(points) - 1)
     for p, q in zip(s.points, points):
         p.co = (*q, 1)
+    for p, r in zip(s.points, taper or []):
+        p.radius = r
+    c.use_fill_caps = True
     s.use_endpoint_u = True
     return add(bpy.data.objects.new("tube", c), parent, at, (0, 0, 0), m)
 

@@ -231,7 +231,7 @@ class Beast:
                 sub.levels = sub.render_levels = 2
                 so.thickness = .03
                 self.ears.append((e, s))
-                tube([(s * .17, -1.45 - N[1], 1.5 - N[2]), (s * .22, -1.75 - N[1], 1.25 - N[2]), (s * .2, -2.0 - N[1], 1.35 - N[2])], .04, mat("tusk", "#f3ead2", .3, coat=.3), self.head)
+                tube([(s * .17, -1.45 - N[1], 1.5 - N[2]), (s * .22, -1.75 - N[1], 1.25 - N[2]), (s * .2, -2.0 - N[1], 1.35 - N[2])], .04, mat("tusk", "#f3ead2", .3, coat=.3), self.head, taper=(1.15, .9, .12))
         if kind == "crocodile":
             r = random.Random(3)
             sc = mat("scute", "#465030", .6)

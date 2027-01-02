@@ -21,7 +21,23 @@ def scale(kind):
     return max(.62, half * .62, h * .42) if kind != "giraffe" else 1.35
 
 
-def camera(shot, kind, place, side, slot=None):
+def camera(*args):
+    return [inside(c, args[1]) for c in _camera(*args)]
+
+
+def inside(c, kind):
+    """Keeps the camera between the side walls, at the same distance from what it looks at."""
+    h, half, _ = ANIMALS[kind]
+    wall = 2.3 * max(1., h / 1.35, half / 1.25) - .35
+    x, y, z, tx, ty, *rest = c
+    if abs(x) > wall:
+        nx = wall if x > 0 else -wall
+        y = ty - max(0, (x - tx) ** 2 + (y - ty) ** 2 - (nx - tx) ** 2) ** .5
+        x = nx
+    return [x, y, z, tx, ty, *rest]
+
+
+def _camera(shot, kind, place, side, slot=None):
     """[from], [to]: eye (x, y, z), target (x, y, z) and lens, all in metres."""
     h, half, (hy, hz) = ANIMALS[kind]
     lift = .55 if kind in SWIMMERS else 0
@@ -32,7 +48,7 @@ def camera(shot, kind, place, side, slot=None):
         tx, ty, tz = x * .5, y * .6, .12 * k + .12 * h + lift * .6  # the thing in front, the animal beside it, the title words below
         return [tx + 1.4 * s * k, y - 4.1 * k, 1.45 * k + lift, tx, ty, tz, 25], [tx + .8 * s * k, y - 3.5 * k, 1.2 * k + lift, tx, ty, tz, 26]
     if shot == "close":
-        q = max(.5, .68 * half, .3 * h)
+        q = max(.5, .9 * half, .36 * h)
         return [1.5 * s * q, hy - 1.75 * q, hz + .25 * q + lift, 0, hy, hz + lift, 32], [1.1 * s * q, hy - 1.35 * q, hz + .12 * q + lift, 0, hy, hz + lift, 36]
     if shot == "low":
         return [.9 * s * r, -half * .6 - 1.5 * r, .25 + lift, 0, 0, h * .55 + lift, 25], [.55 * s * r, -half * .6 - 1.35 * r, .22 + lift, 0, 0, h * .6 + lift, 25]
