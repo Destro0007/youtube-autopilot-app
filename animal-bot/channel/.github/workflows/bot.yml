@@ -1,0 +1,93 @@
+name: bot
+# This project only holds your channel's settings and its memory. The tools that write, draw and upload come from the public app project.
+on:
+  schedule: [{cron: "17 */3 * * *"}]   # every 3 hours; it makes a video only when one is due
+  workflow_dispatch:
+    inputs:
+      reply:
+        description: "'yes' publishes the video that waits, 'skip' leaves it private. Leave empty to just run."
+        required: false
+        default: ""
+permissions: {contents: write}
+concurrency: {group: bot}
+env: {SHORTS_MODELS: "${{ github.workspace }}/models"}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs: {draw: "${{ steps.plan.outputs.draw }}"}
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: "${{ github.ref_name }}"}
+      - uses: actions/checkout@v5
+        with: {repository: destro0007/youtube-autopilot-app, path: tools, persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/cache@v4
+        with: {path: models, key: voice-1}
+      - run: tools/animal-bot/setup.sh voice
+      - name: Write the story and record the voice
+        id: plan
+        run: python tools/animal-bot/bot.py plan
+        env:
+          FORCE: ${{ github.event_name }}
+          REPLY: ${{ inputs.reply }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      - if: always()
+        run: tools/animal-bot/save-state.sh
+      - if: steps.plan.outputs.draw == 'true'
+        uses: actions/upload-artifact@v4
+        with: {name: work, path: "out/*.*", retention-days: 3}
+  draw:
+    needs: plan
+    if: needs.plan.outputs.draw == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}
+    steps:
+      - uses: actions/checkout@v5
+        with: {repository: destro0007/youtube-autopilot-app, path: tools, persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {name: work, path: out}
+      - run: tools/animal-bot/setup.sh draw
+      - run: tools/animal-bot/draw-part.sh "$PWD/out" ${{ matrix.part }} 16
+      - uses: actions/upload-artifact@v4
+        with: {name: "frames-${{ matrix.part }}", path: out/frames, retention-days: 1}
+  post:
+    needs: [plan, draw]
+    if: always() && needs.plan.outputs.draw == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: "${{ github.ref_name }}"}
+      - uses: actions/checkout@v5
+        with: {repository: destro0007/youtube-autopilot-app, path: tools, persist-credentials: false}
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: tools/animal-bot/setup.sh
+      - uses: actions/download-artifact@v4
+        with: {name: work, path: out}
+      - if: needs.draw.result == 'success'
+        uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: out/frames, merge-multiple: true}
+      - if: needs.draw.result == 'success'
+        run: python tools/animal-bot/finish.py "$PWD/out"
+      - name: Upload the video
+        if: always()
+        run: python tools/animal-bot/bot.py post
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      - if: always()
+        run: tools/animal-bot/save-state.sh

@@ -25,6 +25,7 @@ W = int(os.environ.get("DRAW_WIDTH") or 540)
 
 class Cue:
     """cue("name", t) is the number of seconds since that moment in the story, or a negative number before it."""
+    story = V
     times = {a["name"]: a["t"] for a in V["actions"] if a["do"] == "cue"}
 
     def time(self, name):
@@ -96,12 +97,12 @@ def place(t):
     sway = [.006 * math.sin(t * 1.1), .005 * math.sin(t * 1.4 + 1), .005 * math.sin(t * 1.25 + 2)]
     cam.location = Vector(a[:3]) + off + Vector(sway)
     aim(cam, Vector(a[3:6]) + off)
-    cam.data.lens = a[6] * {"room": 1.12, "pool": .95}.get(S["set"], 1)
+    cam.data.lens = a[6] * {"room": 1.12, "pool": .95, "home": 1.05}.get(S["set"], 1)
     for n, objs in ROOT.items():  # only the set in this shot is drawn
         for o in objs:
             if o.hide_viewport == (n == S["set"]):
                 o.hide_viewport = n != S["set"]
-    bg.inputs[1].default_value = {"room": .55, "pool": .3, "deep": .08, "ice": .25}.get(S["set"], .4) * getattr(stage, "ambient", 1)
+    bg.inputs[1].default_value = {"home": .55, "room": .55, "pool": .3, "deep": .08, "ice": .25}.get(S["set"], .4) * getattr(stage, "ambient", 1)
     stage.update(S["set"], t)
     lit = False
     for a, g in TITLES:

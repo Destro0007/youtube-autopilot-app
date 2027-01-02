@@ -67,7 +67,8 @@ def build(episode, segments, duration):
     for s, end in zip(shots, [s["t"] for s in shots[1:]] + [duration]):
         s["end"] = round(end, 3)
     return {"duration": round(duration, 3), "words": words, "actions": [a for a in actions if a["do"] != "cam"], "shots": shots, "icons": episode["icons"],
-            "look": episode.get("look", {}), "set": episode["set"]}
+            "look": episode.get("look", {}), "set": episode["set"],
+            **{k: episode[k] for k in ("animal", "place") if k in episode}}
 
 
 def problems(episode):

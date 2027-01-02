@@ -1,5 +1,6 @@
 """Building blocks for the 3D sets: materials with real photographed surfaces, simple shapes, timing and the animals' helpers."""
 import math
+import os
 import pathlib
 import random
 

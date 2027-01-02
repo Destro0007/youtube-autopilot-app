@@ -1,0 +1,9 @@
+{
+  "kind": "animals",
+  "auto_publish_hours": 0,
+  "every_days": 1,
+  "disclose_synthetic_media": true,
+  "language": "en",
+  "timezone": "UTC",
+  "topics": []
+}

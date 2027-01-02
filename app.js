@@ -1,9 +1,36 @@
 import { seal } from "./seal.js";
 
 const $ = (id) => document.getElementById(id);
-const LS = localStorage, SS = sessionStorage;
+const Phone = window.AutopilotApp; // only inside the Android app: paste, copy and share
+// ---------- channels: every channel keeps its own keys, project and sign-in on this phone ----------
+const channels = () => JSON.parse(localStorage.getItem("channels") || '[{"id":""}]');
+const current = () => localStorage.getItem("current") || "";
+const named = (id, k) => (id ? `ch:${id}:` : "") + String(k); // the first channel keeps the names it always had
+const LS = new Proxy({}, {
+  get: (_, k) => localStorage.getItem(named(current(), k)) ?? undefined,
+  set: (_, k, v) => { localStorage.setItem(named(current(), k), v); return true; },
+  deleteProperty: (_, k) => { localStorage.removeItem(named(current(), k)); return true; },
+});
+const of = (id, k) => localStorage.getItem(named(id, k));
+function goTo(id) { localStorage.setItem("current", id); location.replace(REDIRECT); }
+function addChannel() {
+  const id = crypto.randomUUID().slice(0, 8);
+  localStorage.setItem("channels", JSON.stringify([...channels(), { id }])); goTo(id);
+}
+/** Takes a channel off this phone. Its bot keeps running on GitHub. */
+function forget(id) {
+  for (const k of Object.keys(localStorage)) if (id ? k.startsWith(`ch:${id}:`) : !/^(ch:|channels$|current$|ntfy$)/.test(k)) localStorage.removeItem(k);
+  const left = channels().filter((c) => c.id !== id);
+  localStorage.setItem("channels", JSON.stringify(left.length ? left : [{ id: "" }]));
+  goTo(left[0]?.id ?? "");
+}
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const PROJECT = "my-youtube-bot";
+const animals = () => (cfg ? cfg.kind === "animals" : LS.kind === "animals");
+/** The name of a new project: one that no other channel on this phone uses. */
+function projectName() {
+  const base = animals() ? "my-animal-bot" : "my-youtube-bot", taken = channels().filter((c) => c.id !== current()).map((c) => (of(c.id, "repo") || "").split("/")[1]);
+  for (let i = 1; ; i++) { const n = i > 1 ? `${base}-${i}` : base; if (!taken.includes(n)) return n; }
+}
 const VERSION_FILE = ".autopilot-version";
 const PRESETS = {
   "Food and travel": [["food", "drink", "coffee", "restaurant", "recipe", "hotel", "travel", "airport"], ["food trend", "travel trend"]],
@@ -79,9 +106,9 @@ async function runBot(reply = "") {
 // ---------- installing and updating the bot ----------
 /** The bot that this app installs. It is published next to this page. */
 async function openBot() {
-  const r = await fetch("bot.json", { cache: "no-store" });
+  const r = await fetch(animals() ? "animals.json" : "bot.json", { cache: "no-store" });
   const b = r.ok && await r.json().catch(() => null);
-  if (b?.kind !== "youtube-autopilot-bot" || !b.files?.["bot.py"] || !b.config || !b.version) throw new Error("The bot couldn't be downloaded. Try again in a minute.");
+  if (b?.kind !== "youtube-autopilot-bot" || !b.files?.[".github/workflows/bot.yml"] || !b.config || !b.version) throw new Error("The bot couldn't be downloaded. Try again in a minute.");
   return b;
 }
 /** New projects take GitHub a few seconds to get ready. */
@@ -106,9 +133,11 @@ async function install(b) {
     throw new Error(`${LS.repo} already has other files in it. Create a new, empty project for the bot.`);
   const cfg = structuredClone(b.config);
   cfg.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  if (animals()) { cfg.language = "en"; delete cfg.region; } else {
   cfg.region = (new Intl.Locale(navigator.language).region || "US").slice(0, 2);
   const themes = cfg.stickman.themes; // another order for everyone, so friends don't get the same stories
   for (let i = themes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [themes[i], themes[j]] = [themes[j], themes[i]]; }
+  }
   if (!found.length) await patient(() => writeFile("README.md", b.readme, "Start the project")); // an empty project can't take a commit of many files
   await patient(() => commit({ ...b.files, "README.md": b.readme, "config.json": JSON.stringify(cfg, null, 2) + "\n", [VERSION_FILE]: b.version + "\n" }, "Install the YouTube bot"));
 }
@@ -127,20 +156,22 @@ async function loadRepo() {
 /** The first unfinished setup step, worked out from the project itself, so setup can continue on any phone. */
 function nextStep() {
   if (!cfg) return "account";
-  if (!cfg.niche) return "channel";
+  if (!animals() && !cfg.niche) return "channel";
   if (!secrets.has("GEMINI_API_KEY")) return "gemini";
   if (needsPixabay() && !secrets.has("PIXABAY_API_KEY") && !secrets.has("PEXELS_API_KEY")) return "pixabay";
   if (!secrets.has("YT_REFRESH_TOKEN")) return !LS.gClientId || !LS.gClientSecret ? "client" : LS.apiOn ? "signin" : "api";
   return isUpAndRunning() ? "" : "alerts";
 }
-const needsPixabay = () => !cfg || !storiesOnly(cfg);
+const needsPixabay = () => !animals() && (!cfg || !storiesOnly(cfg));
 /** The screens this person goes through. */
-const path = () => SCREENS.filter((s) => s !== "pixabay" || needsPixabay());
+const path = () => SCREENS.filter((s) => (s !== "pixabay" || needsPixabay()) && (s !== "channel" || !animals()));
 function show(view) {
-  for (const v of ["welcome", "setup", "home", "ideas", "settings"]) $("v-" + v).hidden = v !== view;
+  for (const v of ["welcome", "setup", "home", "ideas", "settings", "back"]) $("v-" + v).hidden = v !== view;
   $("nav").hidden = !["home", "ideas", "settings"].includes(view);
   for (const b of $("nav").children) b.toggleAttribute("aria-current", b.dataset.view === view), b.dataset.view === view && b.setAttribute("aria-current", "page");
-  if (view === "settings") { placeForm("formSettings"); fillConnections(); checkUpdate(); }
+  fillChannels();
+  for (const el of document.querySelectorAll("[data-only]")) el.hidden = el.dataset.only !== (animals() ? "animals" : "facts");
+  if (view === "settings") { animals() ? fillAnimalForm() : placeForm("formSettings"); fillConnections(); checkUpdate(); }
   scrollTo(0, 0);
 }
 function showStep(name) {
@@ -152,13 +183,28 @@ function showStep(name) {
   $("bar").hidden = setupDone();
   $("bar").innerHTML = all.map((_, i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("");
   $("back").textContent = setupDone() ? "Close" : "Back";
+  if (name === "key") keyScreenText();
   if (name === "channel") placeForm("formSetup");
   if (name === "api") $("enableApi").href = "https://console.cloud.google.com/apis/library/youtube.googleapis.com?" + new URLSearchParams({ project: LS.gProject || (LS.gClientId || "").split("-")[0] });
 }
 const setupDone = () => !!cfg && nextStep() === "";
 function goOn() { const n = nextStep(); if (n) showStep(n); else { show("home"); fillHome(); } }
 $("back").onclick = () => { const all = path(), i = all.indexOf(step); if (setupDone()) show("settings"); else if (i > 0) showStep(all[i - 1]); else show("welcome"); };
-$("begin").onclick = goOn;
+$("begin").onclick = () => { LS.kind = $("w_kind").value; goOn(); };
+$("w_kind").onchange = () => { $("w_about").textContent = ABOUT[$("w_kind").value]; };
+$("cancelAdd").onclick = () => forget(current());
+const ABOUT = { facts: "Finds trending ideas, writes a script, and makes the video with a voice and captions. Long or short.",
+  animals: "Writes funny, fact-checked stories about wild animals in human homes, and draws them in 3D with a voice. The videos are about 90 seconds long." };
+/** The list of channels on this phone, and the menu above the home screen. */
+function fillChannels() {
+  const all = channels(), name = (c) => of(c.id, "channel") || (of(c.id, "repo") || "").split("/")[1] || "New channel";
+  $("switchBox").hidden = all.length < 2;
+  $("switch").innerHTML = all.map((c) => `<option value="${esc(c.id)}" ${c.id === current() ? "selected" : ""}>${esc(name(c))}</option>`).join("");
+  $("channelList").innerHTML = all.map((c) => `<div>${esc(name(c))}${c.id === current() ? ' <span class="ok">open now</span>' : ""}<div class="dim">${esc(of(c.id, "repo") || "Setup not finished")}</div></div>`).join("");
+  $("cancelAdd").hidden = all.length < 2;
+}
+$("switch").onchange = () => goTo($("switch").value);
+$("addChannel").onclick = addChannel;
 $("haveAccount").onclick = () => showStep("key");
 for (const b of $("nav").children) b.onclick = () => { show(b.dataset.view); if (b.dataset.view !== "settings") refreshHome(); };
 for (const b of document.querySelectorAll("[data-step]")) b.onclick = () => showStep(b.dataset.step);
@@ -168,7 +214,7 @@ for (const b of document.querySelectorAll("[data-paste]")) {
   const box = $(b.dataset.paste), next = () => b.closest("[data-screen]").querySelector("button.main").click();
   b.onclick = async () => {
     let text = "";
-    try { text = (await navigator.clipboard.readText()).trim(); } catch { /* not allowed, so they paste by hand */ }
+    try { text = (Phone ? Phone.paste() : await navigator.clipboard.readText()).trim(); } catch { /* not allowed, so they paste by hand */ }
     if (!text) { box.focus(); return say("m-" + b.closest("[data-screen]").dataset.screen, "Press and hold the box, then choose Paste."); }
     box.value = text; next();
   };
@@ -180,19 +226,29 @@ const KEY = { name: "YouTube Autopilot app", description: "Lets the YouTube Auto
 const keyPage = (p) => "https://github.com/settings/personal-access-tokens/new?" + new URLSearchParams(p);
 $("newToken").href = keyPage({ ...KEY, administration: "write" }); // administration is what lets the app create the project
 $("newTokenNarrow").href = keyPage(KEY);
-$("newRepo").href = "https://github.com/new?" + new URLSearchParams({ name: PROJECT, visibility: "private", description: "My YouTube bot" });
+function keyScreenText() {
+  const other = channels().find((c) => c.id !== current() && of(c.id, "ghToken"));
+  $("sameGh").hidden = !other || !!LS.ghToken;
+  $("sameGh").onclick = () => { $("ghToken").value = of(other.id, "ghToken"); $("ghConnect").click(); };
+  const open = animals();
+  $("newRepo").href = "https://github.com/new?" + new URLSearchParams({ name: projectName(), visibility: open ? "public" : "private", description: "My YouTube bot" });
+  $("narrowName").textContent = projectName();
+  $("keyText").textContent = open ? "Make a key on GitHub. The app then creates a project for you and installs the bot in it. The project is public, because GitHub draws videos for public projects for free. Nobody can read your keys."
+    : "Make a key on GitHub. The app then creates a private project for you and installs the bot in it.";
+}
 /** Finds the bot's project, or creates it. */
 async function findProject() {
   if (!$("repoBox").hidden && $("repo").value) return $("repo").value;
   if (LS.repo && await gh(R(), { missing: true })) return LS.repo;
   const me = await gh("/user");
-  const mine = await gh(`/repos/${me.login}/${PROJECT}`, { missing: true });
+  const name = projectName();
+  const mine = await gh(`/repos/${me.login}/${name}`, { missing: true });
   if (mine) return mine.full_name;
   try {
-    say("m-key", "Creating your private project...");
-    return (await gh("/user/repos", { method: "POST", body: { name: PROJECT, private: true, description: "My YouTube bot" } })).full_name;
+    say("m-key", "Creating your project...");
+    return (await gh("/user/repos", { method: "POST", body: { name, private: !animals(), description: "My YouTube bot" } })).full_name;
   } catch (e) {
-    if (e.status === 422) throw new Error(`You already have a project called ${PROJECT}, but this key can't open it. Make a new key and choose All repositories.`);
+    if (e.status === 422) throw new Error(`You already have a project called ${name}, but this key can't open it. Make a new key and choose All repositories.`);
     if (![403, 404].includes(e.status)) throw e;
   }
   const all = (await gh("/user/repos?per_page=100&sort=created&affiliation=owner")).filter((r) => r.permissions?.push);
@@ -209,13 +265,15 @@ onClick("ghConnect", "m-key", async () => {
   $("ghToken").value = "";
   $("ghToken").placeholder = "Saved on this phone";
   if (!await gh(`/repos/${repo}/contents/.github/workflows/bot.yml`, { missing: true })) {
-    if ((await gh(`/repos/${repo}`)).private === false) throw new Error(`${repo} is public, so anyone could see your bot. Make it private in its GitHub settings, then try again.`);
+    const open = (await gh(`/repos/${repo}`)).private === false;
+    if (animals() && !open) throw new Error(`${repo} is private, and GitHub gives private projects too little free time to draw 3D videos. Make it public in its GitHub settings, then try again. Nobody can read your keys there.`);
+    if (!animals() && open) throw new Error(`${repo} is public, so anyone could see your bot. Make it private in its GitHub settings, then try again.`);
     say("m-key", "Installing the bot...");
     LS.repo = repo;
     try { await install(await openBot()); } catch (e) { delete LS.repo; throw e; }
   }
   LS.repo = repo;
-  await patient(loadRepo);
+  await patient(loadRepo); LS.kind = animals() ? "animals" : "facts";
   $("repoBox").hidden = true;
   say("m-key", "");
   goOn();
@@ -348,17 +406,17 @@ onClick("apiOn", "m-api", async () => {
 });
 $("gConnect").onclick = () => {
   if (!LS.gClientId || !LS.gClientSecret) return showStep("client");
-  SS.gState = crypto.randomUUID();
+  LS.gState = (Phone ? "app." : "") + crypto.randomUUID();
   location.href = "https://accounts.google.com/o/oauth2/v2/auth?" + new URLSearchParams({ client_id: LS.gClientId, redirect_uri: REDIRECT,
-    response_type: "code", access_type: "offline", prompt: "consent select_account", state: SS.gState,
+    response_type: "code", access_type: "offline", prompt: "consent select_account", state: LS.gState,
     scope: "https://www.googleapis.com/auth/youtube.force-ssl" });
 };
 /** Back from Google: swaps the one-time code for a lasting sign-in. */
 async function finishGoogle(p) {
   showStep("signin");
   if (p.get("error")) return say("m-signin", "The Google sign-in was cancelled. Try again when you're ready.", "err");
-  if (!SS.gState || p.get("state") !== SS.gState) return say("m-signin", "The sign-in check failed. Please sign in again.", "err");
-  delete SS.gState;
+  if (!LS.gState || p.get("state") !== LS.gState) return say("m-signin", "The sign-in check failed. Please sign in again.", "err");
+  delete LS.gState;
   try {
     say("m-signin", "Finishing the sign-in...");
     const r = await fetch("https://oauth2.googleapis.com/token", { method: "POST", body: new URLSearchParams({ code: p.get("code"),
@@ -379,22 +437,27 @@ async function completeGoogle(t) {
     return say("m-api", "You're signed in, but YouTube isn't on yet. Press Turn on YouTube, press Enable, wait a minute, then press the red button.", "err");
   }
   if (!c.ok) { waiting = null; throw new Error(ch.error?.message || "YouTube didn't answer. Try again."); }
-  const name = ch.items?.[0]?.snippet?.title;
+  const name = ch.items?.[0]?.snippet?.title, id = ch.items?.[0]?.id || "";
   if (!name) throw new Error("This Google account has no YouTube channel yet. Create one in the YouTube app, then sign in again.");
+  const other = id && channels().find((c) => c.id !== current() && of(c.id, "channelId") === id);
+  if (other) throw new Error(`${name} already has a bot on this phone. Sign in again and choose the other channel.`);
+  if (LS.channel && (LS.channelId ? LS.channelId !== id : LS.channel !== name) && !confirm(`This bot posts to ${LS.channel} now. Should it post to ${name} instead?\n\nTo keep both, press Cancel, then use "Add another channel" in Settings.`))
+    throw new Error(`Nothing was changed. This bot still posts to ${LS.channel}.`);
   await putSecrets({ YT_CLIENT_ID: LS.gClientId, YT_CLIENT_SECRET: LS.gClientSecret, YT_REFRESH_TOKEN: t.refresh_token });
   for (const k of ["gClientSecret", "gProject", "apiOn"]) delete LS[k];
-  waiting = null; secrets.add("YT_REFRESH_TOKEN"); LS.channel = name;
+  waiting = null; secrets.add("YT_REFRESH_TOKEN"); LS.channel = name; LS.channelId = id;
   goOn();
   if (step === "alerts" && !$("v-setup").hidden) say("m-alerts", `Connected to ${name}.`, "ok");
 }
 
 // ---------- setup: alerts and start ----------
-const topic = () => LS.ntfy ||= "yt-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20);
+/** One private alert name for the whole phone, so alerts are set up once for all channels. */
+function topic() { let t = localStorage.getItem("ntfy"); if (!t) localStorage.setItem("ntfy", t = "yt-" + crypto.randomUUID().replace(/-/g, "").slice(0, 20)); return t; }
 $("topicText").textContent = topic();
 $("ntfyLink").href = `ntfy://ntfy.sh/${topic()}?display=YouTube%20bot`;
 for (const [b, t] of [["copyUri", "redirectUri"], ["copyTopic", "topicText"]])
   $(b).onclick = async () => {
-    try { await navigator.clipboard.writeText($(t).textContent); $(b).textContent = "Copied"; } catch { getSelection().selectAllChildren($(t)); }
+    try { Phone ? Phone.copy($(t).textContent) : await navigator.clipboard.writeText($(t).textContent); $(b).textContent = "Copied"; } catch { getSelection().selectAllChildren($(t)); }
     setTimeout(() => { $(b).textContent = "Copy"; }, 2000);
   };
 onClick("testAlert", "m-alerts", async () => {
@@ -408,7 +471,7 @@ onClick("startBot", "m-alerts", async () => {
   await runBot();
   LS.started = LS.repo;
   say("m-alerts", ""); show("home"); fillHome();
-  say("mHome", cfg.auto_publish_hours ? "Started. Your first video takes about 10 minutes." : "Started. Your first draft takes a few minutes. You'll get an alert.", "ok");
+  say("mHome", animals() ? "Started. Drawing a 3D video takes up to an hour. You'll get an alert, and you can close the app." : cfg.auto_publish_hours ? "Started. Your first video takes about 10 minutes." : "Started. Your first draft takes a few minutes. You'll get an alert.", "ok");
   loadRuns().catch(console.error);
 });
 
@@ -430,8 +493,9 @@ function fillHome() {
   $("videos").innerHTML = (state.published || []).slice(-8).reverse().map((x) => `<div>${link("https://youtu.be/" + x.id, x.title)}<div class="dim">${esc(x.date)}${x.locked ? ' <span class="err">Still private</span>' : ""}</div></div>`).join("") || '<div class="dim">Your published videos will show here.</div>';
   $("log").innerHTML = (state.log || []).slice(-12).reverse().map((l) => `<div><div class="dim">${esc(when(l.at))}</div><div style="white-space:pre-wrap">${esc(l.text)}</div></div>`).join("") || '<div class="dim">No messages yet.</div>';
 }
-const DOING = { "Find trending ideas": ": finding ideas", "Draft, render and post": ": writing and making your video" };
+const DOING = { "Find trending ideas": ": finding ideas", "Draft, render and post": ": writing and making your video", "Write the story and record the voice": ": writing the story and recording the voice" };
 let watching;
+const TAKES = () => (animals() ? "This can take up to an hour" : "This can take up to 15 minutes");
 /** While the bot works, the home screen follows along and shows the result when it's done. */
 async function watch() {
   if (document.hidden || $("v-home").hidden) { watching = setTimeout(watch, 15000); return; }
@@ -445,8 +509,10 @@ async function loadRuns() {
   let text = "The bot hasn't run yet. Press Run now.", cls = "dim";
   clearTimeout(watching);
   if (last && !last.conclusion) {
-    const now = ((await gh(R(`/actions/runs/${last.id}/jobs`), { missing: true }))?.jobs?.[0]?.steps || []).find((s) => s.status === "in_progress")?.name;
-    text = `The bot is working now${DOING[now] || ""}. This can take up to 15 minutes, and you can close the app.`; cls = "";
+    const jobs = (await gh(R(`/actions/runs/${last.id}/jobs?per_page=50`), { missing: true }))?.jobs || [];
+    const now = (jobs[0]?.steps || []).find((s) => s.status === "in_progress")?.name;
+    const drawing = jobs.filter((j) => j.name?.startsWith("draw (")), ready = drawing.filter((j) => j.conclusion).length;
+    text = `The bot is working now${drawing.length ? (ready < drawing.length ? `: drawing the video, ${ready} of ${drawing.length} parts done` : ": putting the video together") : DOING[now] || ""}. ${TAKES()}, and you can close the app.`; cls = "";
     watching = setTimeout(watch, 15000);
   }
   else if (last?.conclusion === "success") {
@@ -485,6 +551,17 @@ send("sendReply", () => {
 }, "Making the video. You'll get an alert in about 10 minutes.");
 
 // ---------- settings ----------
+function fillAnimalForm() {
+  pick("a_mode", String(cfg?.auto_publish_hours || 0)); pick("a_days", String(cfg?.every_days || 1));
+  $("a_disclose").checked = cfg?.disclose_synthetic_media !== false;
+}
+onClick("saveAnimals", "mAnimals", async () => {
+  say("mAnimals", "Saving...");
+  const fresh = await readFile("config.json");
+  cfg = { ...(fresh ? JSON.parse(fresh.text) : cfg), auto_publish_hours: Number($("a_mode").value), every_days: Number($("a_days").value), disclose_synthetic_media: $("a_disclose").checked };
+  await writeFile("config.json", JSON.stringify(cfg, null, 2) + "\n", "Change channel settings from the app");
+  say("mAnimals", "Saved. The next run uses these settings.", "ok");
+});
 function fillConnections() {
   $("connText").textContent = `Project: ${LS.repo}. YouTube: ${LS.channel || (secrets.has("YT_REFRESH_TOKEN") ? "connected" : "not connected")}. Alerts: ${secrets.has("NTFY_TOPIC") ? "on" : "off"}.`;
 }
@@ -510,9 +587,9 @@ onClick("saveTg", "mTg", async () => {
 });
 $("share").onclick = async () => {
   const data = { title: "YouTube Autopilot", text: "Set up your own free YouTube bot from your phone.", url: REDIRECT };
-  try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(REDIRECT); $("share").textContent = "Link copied"; } } catch { /* closed the share sheet */ }
+  try { if (Phone) Phone.share(`${data.text} ${data.url}install.html`); else if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(REDIRECT); $("share").textContent = "Link copied"; } } catch { /* closed the share sheet */ }
 };
-$("signOut").onclick = () => { delete LS.ghToken; delete LS.gClientSecret; location.replace(REDIRECT); };
+$("signOut").onclick = () => { if (confirm("Take this channel off this phone? The bot keeps running on GitHub, and you can connect it again with a new GitHub key.")) forget(current()); };
 
 // ---------- install to the home screen ----------
 let prompt;
@@ -520,12 +597,22 @@ addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); prompt = e;
 $("installApp").onclick = async () => { await prompt?.prompt(); $("installApp").hidden = true; };
 
 // ---------- start ----------
+/** The Android app signs in to Google in the phone's browser. This is that browser page: it hands the one-time code back to the app. */
+function backToApp(p) {
+  history.replaceState(null, "", REDIRECT);
+  const q = new URLSearchParams([...p].filter(([k]) => ["code", "state", "error"].includes(k)));
+  $("openApp").href = `intent://back?${q}#Intent;scheme=ytautopilot;package=io.github.destro0007.autopilot;end`;
+  show("back"); setTimeout(() => $("openApp").click(), 500); // some browsers want a tap, so the button stays
+}
 async function start() {
   const p = new URLSearchParams(location.search);
+  if (!Phone && (p.get("state") || "").startsWith("app.")) return backToApp(p);
+  if (LS.kind) $("w_kind").value = LS.kind;
+  $("w_kind").onchange();
   if (p.has("code") || p.has("error")) history.replaceState(null, "", REDIRECT); // keep the one-time code out of the history
   if (!LS.ghToken || !LS.repo) return show("welcome");
   $("ghToken").placeholder = "Saved on this phone";
-  try { await loadRepo(); }
+  try { await loadRepo(); LS.kind = animals() ? "animals" : "facts"; }
   catch (e) {
     if (e instanceof TypeError) { show("home"); fillHome(); return say("mHome", "No connection. Open the app again when you're online.", "err"); }
     showStep("key"); return say("m-key", e.message, "err");

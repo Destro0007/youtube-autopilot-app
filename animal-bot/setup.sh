@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 sudo=""; [ "$(id -u)" = 0 ] || sudo=sudo
 if [ "${1:-}" = draw ]; then
-  python3 -m pip install -q "bpy==5.3.1" "numpy<3"
+  python3 -m pip install -q "bpy==5.3.1" "numpy<3" scikit-image
   $sudo apt-get update -qq && $sudo apt-get install -y -qq libxi6 libxrender1 libxkbcommon0 libgl1 libegl1 libsm6 libxfixes3 libxxf86vm1 >/dev/null
 else
   python3 -m pip install -q -r requirements.txt
