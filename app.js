@@ -187,7 +187,7 @@ function showStep(name) {
   if (name === "key") keyScreenText();
   if (name === "channel") placeForm("formSetup");
   if (name === "client") $("samePass").hidden = !savedPass();
-  if (name === "api") $("enableApi").href = "https://console.cloud.google.com/apis/library/youtube.googleapis.com?" + new URLSearchParams({ project: LS.gProject || (LS.gClientId || "").split("-")[0] });
+  if (name === "api") $("enableApi").href = withAccount("https://console.cloud.google.com/apis/library/youtube.googleapis.com?" + new URLSearchParams({ project: LS.gProject || (LS.gClientId || "").split("-")[0] }));
 }
 const setupDone = () => !!cfg && nextStep() === "";
 function goOn() { const n = nextStep(); if (n) showStep(n); else { show("home"); fillHome(); } }
@@ -380,6 +380,9 @@ keyScreen("savePixabay", "m-pixabay", "PIXABAY_API_KEY", "Pixabay", (k) => works
 // ---------- setup: YouTube ----------
 $("redirectUri").textContent = $("t_home").textContent = REDIRECT;
 $("t_privacy").textContent = REDIRECT + "privacy.html"; $("t_domain").textContent = location.hostname;
+/** Google asks which account to use, then opens the page in that account. */
+function withAccount(url) { return "https://accounts.google.com/AccountChooser?" + new URLSearchParams({ continue: url }); }
+for (const a of document.querySelectorAll('a[href^="https://console.cloud.google.com/"], a[href^="https://aistudio.google.com/"]')) a.href = withAccount(a.href);
 /** The pass of another channel on this phone, kept after its sign-in so the next channel can skip Google's forms. */
 const savedPass = () => JSON.parse(localStorage.getItem("pass") || "null");
 $("samePass").onclick = () => { const c = savedPass(); LS.gClientId = c.id; LS.gClientSecret = c.secret; LS.apiOn = "1"; showStep("signin"); };
