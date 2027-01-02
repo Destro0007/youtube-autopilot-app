@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">YouTube Autopilot</string>
-    <string name="app_url" translatable="false">https://destro0007.github.io/youtube-autopilot-app/</string>
-    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://destro0007.github.io\"}}]</string>
     <color name="background">#0f1115</color>
     <style name="Launch" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>

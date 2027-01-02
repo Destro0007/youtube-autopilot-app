@@ -1,0 +1,52 @@
+name: animal sample
+# Draws one story of animal-bot on free machines. It never uploads to YouTube. The film is kept for a week under Artifacts.
+on:
+  push: {branches: ["claude/project-thread-pdzz5q"], paths: ["animal-bot/draw-this.txt"]}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/cache@v4
+        with: {path: ~/.cache/shorts-models, key: voice-1}
+      - run: animal-bot/setup.sh voice
+      - run: cd animal-bot && python prepare.py "episodes/$(cat draw-this.txt).json" out
+      - uses: actions/upload-artifact@v4
+        with: {name: work, path: "animal-bot/out/*.*", retention-days: 7}
+  draw:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {name: work, path: animal-bot/out}
+      - run: animal-bot/setup.sh draw
+      - run: cd animal-bot && ./draw-part.sh out ${{ matrix.part }} 16
+      - uses: actions/upload-artifact@v4
+        with: {name: "frames-${{ matrix.part }}", path: animal-bot/out/frames, retention-days: 1}
+  finish:
+    needs: draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.13"}
+      - run: animal-bot/setup.sh
+      - uses: actions/download-artifact@v4
+        with: {name: work, path: animal-bot/out}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "frames-*", path: animal-bot/out/frames, merge-multiple: true}
+      - run: cd animal-bot && python finish.py out
+      - uses: actions/upload-artifact@v4
+        with: {name: film, path: animal-bot/out/video.mp4, retention-days: 7}
