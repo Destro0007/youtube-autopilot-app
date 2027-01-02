@@ -112,7 +112,7 @@ def decorate(im, t):
             paste(im, caption(text, 170, "Lilita.ttf", ACCENT), W / 2, 620, 1 + .12 * max(0, 1 - abs(u - a["dur"]) * 6))
     c = next((c for c in CAPS if c[0] <= t < c[2]), None)
     if c:
-        paste(im, caption(c[1]), W / 2, 1060 if titled else 1310, .8 + .2 * cl((t - c[0]) / .07))
+        paste(im, caption(c[1]), W / 2, 890 if titled else 1310, .8 + .2 * cl((t - c[0]) / .07))
     return im
 
 
