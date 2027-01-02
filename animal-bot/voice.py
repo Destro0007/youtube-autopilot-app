@@ -2,7 +2,7 @@
 
 Usage: python voice.py <episode.json> <work folder>   (writes vo.wav and seg.json there)
 Lines are kept in <work folder>/lines, so changing one line only records that line again. Kokoro silently skips words
-it doesn't know: add such a word to words.txt, spelled in sounds like the lines of lexicon-us-en.txt.
+it doesn't know, so sounds.py works those out. If one sounds wrong, add it to words.txt, spelled in sounds like lexicon-us-en.txt.
 """
 import difflib
 import glob
@@ -17,19 +17,28 @@ import numpy as np
 import sherpa_onnx
 import soundfile as sf
 
+import sounds
+
 episode, folder = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 WORDS = pathlib.Path(__file__).resolve().parent / "words.txt"
 models = os.environ.get("SHORTS_MODELS", os.path.expanduser("~/.cache/shorts-models"))
 kokoro, rate = f"{models}/kokoro-multi-lang-v1_0/", 24000
 asr = glob.glob(f"{models}/sherpa-onnx-nemo-parakeet*/")[0]
 script = json.loads(episode.read_text())
-NUMBERS = set("one two three four five six seven eight nine ten eleven twelve sixteen forty sixty ninety hundred hundreds thousand "
+NUMBERS = set("one two three four five six seven eight nine ten eleven twelve sixteen twenty thirty forty fifty sixty seventy eighty ninety hundred hundreds thousand "
               "million fifteen degrees celsius minus plus".split())  # written as digits and signs in the transcript
 known = {x.split(" ", 1)[0]: x for x in WORDS.read_text().splitlines() if x}
 
 
 def words(text):
-    return re.findall(r"[a-z']+", text.lower())
+    return re.findall(r"[a-z]+(?:'[a-z]+)*", text.lower())
+
+
+folder.mkdir(parents=True, exist_ok=True)
+new = sounds.missing([w for x in script["lines"] for w in words(x["say"])], kokoro + "lexicon-us-en.txt", WORDS)
+known |= {w: f"{w} {' '.join(s)}" for w, s in new.items()}
+(folder / "words-new.txt").write_text("".join(known[w] + "\n" for w in new) or "zzqx z\n")
+print("new words:", ", ".join(known[w] for w in new))
 
 
 def key(line):
@@ -47,7 +56,7 @@ def record(line, wav):
         tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
             kokoro=sherpa_onnx.OfflineTtsKokoroModelConfig(
                 model=kokoro + "model.onnx", voices=kokoro + "voices.bin", tokens=kokoro + "tokens.txt",
-                data_dir=kokoro + "espeak-ng-data", dict_dir=kokoro + "dict", lexicon=f"{kokoro}lexicon-us-en.txt,{WORDS}"),
+                data_dir=kokoro + "espeak-ng-data", dict_dir=kokoro + "dict", lexicon=f"{kokoro}lexicon-us-en.txt,{WORDS},{folder}/words-new.txt"),
             num_threads=os.cpu_count())))
         recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
             *[glob.glob(f"{asr}{part}*.onnx")[0] for part in ("encoder", "decoder", "joiner")],

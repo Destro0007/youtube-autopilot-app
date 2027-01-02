@@ -51,4 +51,8 @@ assert bot.STATE["pending"]["video"] == "vid1"
 os.environ["FORCE"] = "workflow_dispatch"; bot.plan(); assert made[-1] == "false"  # one waits for an answer
 os.environ["REPLY"] = "yes"; bot.plan(); assert calls[-1]["body"]["status"]["privacyStatus"] == "public" and bot.STATE["published"][0]["id"] == "vid1" and not bot.STATE["pending"]
 saved = json.loads(pathlib.Path("state.json").read_text()); assert saved["stories"] == [name]
+import sounds
+pathlib.Path("lex.txt").write_text("animal ˈ æ n\nfamily f i\nsmart s m ˈ ɑ ɹ t\nbox b ɑ k s\nbe b i\n"); pathlib.Path("own.txt").write_text("that's ð z\n")
+new = {w: "".join(x) for w, x in sounds.missing(["animals", "families", "smartest", "boxes", "that's", "be"], "lex.txt", "own.txt").items()}
+assert new == {"animals": "ˈænz", "families": "fiz", "smartest": "smˈɑɹtɪst", "boxes": "bɑksɪz"}, new  # no word is skipped
 print("Bot test passed")

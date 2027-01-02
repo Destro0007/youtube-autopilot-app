@@ -1,0 +1,1067 @@
+{
+ "title": "Could You Keep an Elephant in Your Living Room?",
+ "description": "All it takes is one bale of hay. And then a bigger house.\n\nDon't try this. Elephants are endangered wild animals, and they don't belong in homes.\n\nSources:\n{sources}\n\n#animals #3danimation",
+ "tags": [
+  "elephant",
+  "animals",
+  "what if",
+  "could you keep",
+  "animal facts",
+  "3d animation",
+  "african elephant",
+  "elephant facts"
+ ],
+ "sources": [
+  "https://en.wikipedia.org/wiki/African_bush_elephant",
+  "https://en.wikipedia.org/wiki/Elephant"
+ ],
+ "set": "home",
+ "animal": "elephant",
+ "place": "living room",
+ "voice": 16,
+ "speed": 1.08,
+ "look": {
+  "accent": "#ff7a6b",
+  "deep": "#a52a2f"
+ },
+ "icons": [
+  "agriculture",
+  "open_in_full",
+  "shower",
+  "water_drop",
+  "trip_origin",
+  "groups"
+ ],
+ "lines": [
+  {
+   "say": "If you want to keep an elephant in your living room, you need something to eat.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -2.8175,
+      -8.17075,
+      3.17275,
+      0,
+      0,
+      0.931,
+      25
+     ],
+     "b": [
+      -1.6905,
+      -7.043749999999999,
+      2.664375,
+      0,
+      0,
+      0.931,
+      26
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "your#1",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood0",
+     "mood": "curious"
+    }
+   ]
+  },
+  {
+   "say": "He weighs six tons, so you start with a whole bale of hay.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -0.81685,
+      -4.9011,
+      1.5283,
+      0.6587500000000001,
+      -0.3478200000000001,
+      0.42047999999999996,
+      25
+     ],
+     "b": [
+      -0.18445,
+      -4.2687,
+      1.2648,
+      0.6587500000000001,
+      -0.3478200000000001,
+      0.42047999999999996,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood1",
+     "mood": "hungry"
+    },
+    {
+     "do": "cue",
+     "name": "fix0",
+     "use": "hay",
+     "slot": [
+      1.25,
+      -0.55
+     ],
+     "d": 0.25,
+     "sfx": "thud"
+    },
+    {
+     "do": "title",
+     "w": "hay#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "HAY"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "That was a snack. He can eat a hundred and fifty kilos in a single day.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "hundred#1",
+     "a": [
+      5.635,
+      -3.5218749999999996,
+      1.9600000000000002,
+      0,
+      -0.1,
+      1.225,
+      27
+     ],
+     "b": [
+      4.930625,
+      -4.22625,
+      1.715,
+      0,
+      -0.1,
+      1.225,
+      28
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood2",
+     "mood": "hungry",
+     "sfx": "gulp"
+    }
+   ]
+  },
+  {
+   "say": "And what goes in also comes out. On your carpet.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood3",
+     "mood": "calm"
+    }
+   ]
+  },
+  {
+   "say": "He's also over three metres tall. He can't even turn around without moving a wall.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -2.53575,
+      -5.24625,
+      0.25,
+      0,
+      0,
+      1.3475000000000001,
+      25
+     ],
+     "b": [
+      -1.549625,
+      -4.823625,
+      0.22,
+      0,
+      0,
+      1.47,
+      25
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "cant#1",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood4",
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "say": "So you move the walls yourself, and now you have a bigger room.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      2.8175,
+      -8.17075,
+      3.17275,
+      0,
+      0,
+      0.931,
+      25
+     ],
+     "b": [
+      1.6905,
+      -7.043749999999999,
+      2.664375,
+      0,
+      0,
+      0.931,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood5",
+     "mood": "happy"
+    },
+    {
+     "do": "cue",
+     "name": "fix1",
+     "use": "bigger room",
+     "slot": null,
+     "d": 0.25,
+     "sfx": "saw"
+    },
+    {
+     "do": "title",
+     "w": "room#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "BIG",
+      "ROOM"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Now he's thirsty.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood6",
+     "mood": "hungry",
+     "sfx": "gulp"
+    }
+   ]
+  },
+  {
+   "say": "He drinks about two hundred litres a day, and he does it with his nose.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      5.635,
+      -3.5218749999999996,
+      1.9600000000000002,
+      0,
+      -0.1,
+      1.225,
+      27
+     ],
+     "b": [
+      4.930625,
+      -4.22625,
+      1.715,
+      0,
+      -0.1,
+      1.225,
+      28
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "day#1",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood7",
+     "mood": "curious"
+    }
+   ]
+  },
+  {
+   "say": "You don't own two hundred glasses. So you put in a shower.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -0.76415,
+      -3.6889999999999996,
+      1.5283,
+      0.71145,
+      0.37943999999999994,
+      0.42047999999999996,
+      25
+     ],
+     "b": [
+      -0.13175000000000003,
+      -3.0566,
+      1.2648,
+      0.71145,
+      0.37943999999999994,
+      0.42047999999999996,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood8",
+     "mood": "happy"
+    },
+    {
+     "do": "cue",
+     "name": "fix2",
+     "use": "shower",
+     "slot": [
+      1.35,
+      0.6
+     ],
+     "d": 0.25,
+     "sfx": "hiss"
+    },
+    {
+     "do": "title",
+     "w": "shower#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "SHOWER"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "But a body that big holds on to its heat.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood9",
+     "mood": "hot",
+     "sfx": "pant"
+    }
+   ]
+  },
+  {
+   "say": "His ears are his cooling system. He flaps them, and the moving air takes the heat out of his blood.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -5.635,
+      -3.5218749999999996,
+      1.9600000000000002,
+      0,
+      -0.1,
+      1.225,
+      27
+     ],
+     "b": [
+      -4.930625,
+      -4.22625,
+      1.715,
+      0,
+      -0.1,
+      1.225,
+      28
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "the#1",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood10",
+     "mood": "hot",
+     "sfx": "pant"
+    }
+   ]
+  },
+  {
+   "say": "It helps, but his skin still burns, and insects still bite it. Elephants solve that with mud.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      2.53575,
+      -5.24625,
+      0.25,
+      0,
+      0,
+      1.3475000000000001,
+      25
+     ],
+     "b": [
+      1.549625,
+      -4.823625,
+      0.22,
+      0,
+      0,
+      1.47,
+      25
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "insects#1",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood11",
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "say": "So your living room is now a mud bath.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -2.8175,
+      -8.17075,
+      3.17275,
+      0,
+      0,
+      0.931,
+      25
+     ],
+     "b": [
+      -1.6905,
+      -7.043749999999999,
+      2.664375,
+      0,
+      0,
+      0.931,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood12",
+     "mood": "happy"
+    },
+    {
+     "do": "cue",
+     "name": "fix3",
+     "use": "mud",
+     "slot": null,
+     "d": 0.25,
+     "sfx": "splash"
+    },
+    {
+     "do": "title",
+     "w": "bath#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "MUD",
+      "BATH"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "At least you can go to bed. He can't. Elephants sleep only three or four hours a day.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "elephants#1",
+     "a": [
+      -5.635,
+      -3.5218749999999996,
+      1.9600000000000002,
+      0,
+      -0.1,
+      1.225,
+      27
+     ],
+     "b": [
+      -4.930625,
+      -4.22625,
+      1.715,
+      0,
+      -0.1,
+      1.225,
+      28
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood13",
+     "mood": "curious"
+    }
+   ]
+  },
+  {
+   "say": "That leaves twenty hours, and he's one of the smartest animals on Earth.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood14",
+     "mood": "bored"
+    }
+   ]
+  },
+  {
+   "say": "He has already learned how your fridge works. So you hang up a tyre.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.0803500000000001,
+      -5.5335,
+      1.5283,
+      0.39525,
+      -0.7272599999999999,
+      0.42047999999999996,
+      25
+     ],
+     "b": [
+      -0.44795000000000007,
+      -4.9011,
+      1.2648,
+      0.39525,
+      -0.7272599999999999,
+      0.42047999999999996,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood15",
+     "mood": "curious"
+    },
+    {
+     "do": "cue",
+     "name": "fix4",
+     "use": "tyre",
+     "slot": [
+      0.75,
+      -1.15
+     ],
+     "d": 0.25,
+     "sfx": "thud"
+    },
+    {
+     "do": "title",
+     "w": "tyre#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "TYRE"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "He likes the tyre. He still looks at the door.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood16",
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "say": "Because elephants live in families, and you are not one of his.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      2.53575,
+      -5.24625,
+      0.25,
+      0,
+      0,
+      1.3475000000000001,
+      25
+     ],
+     "b": [
+      1.549625,
+      -4.823625,
+      0.22,
+      0,
+      0,
+      1.47,
+      25
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood17",
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "say": "So you let in the whole family.",
+   "pause": 0.75,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -2.8175,
+      -8.17075,
+      3.17275,
+      0,
+      0,
+      0.931,
+      25
+     ],
+     "b": [
+      -1.6905,
+      -7.043749999999999,
+      2.664375,
+      0,
+      0,
+      0.931,
+      26
+     ],
+     "dur": 4.2,
+     "whip": true
+    },
+    {
+     "do": "cue",
+     "name": "mood18",
+     "mood": "happy"
+    },
+    {
+     "do": "cue",
+     "name": "fix5",
+     "use": "friends",
+     "slot": null,
+     "d": 0.25,
+     "sfx": "pops"
+    },
+    {
+     "do": "title",
+     "w": "family#1",
+     "d": 0.15,
+     "text": [
+      "THE",
+      "FAMILY"
+     ]
+    }
+   ]
+  },
+  {
+   "say": "Now he's happy. And you have six elephants, no carpet, and no hay.",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      0.5635,
+      -5.353249999999999,
+      6.6762500000000005,
+      0,
+      0.1,
+      0.735,
+      24
+     ],
+     "b": [
+      -0.422625,
+      -6.1985,
+      5.8309999999999995,
+      0,
+      0.1,
+      0.8575,
+      24
+     ],
+     "dur": 4.2
+    },
+    {
+     "do": "cue",
+     "name": "mood19",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "say": "They're all looking at you. Because if you want to keep six elephants in your living room,",
+   "pause": 0.12,
+   "do": [
+    {
+     "do": "cam",
+     "set": "home",
+     "a": [
+      -1.7340000000000002,
+      -3.223,
+      2.1390000000000002,
+      0,
+      -1.2,
+      1.85,
+      32
+     ],
+     "b": [
+      -1.2716000000000003,
+      -2.7606,
+      1.98872,
+      0,
+      -1.2,
+      1.85,
+      36
+     ],
+     "dur": 2.6
+    },
+    {
+     "do": "cam",
+     "set": "home",
+     "w": "want#1",
+     "a": [
+      5.635,
+      -3.5218749999999996,
+      1.9600000000000002,
+      0,
+      -0.1,
+      1.225,
+      27
+     ],
+     "b": [
+      4.930625,
+      -4.22625,
+      1.715,
+      0,
+      -0.1,
+      1.225,
+      28
+     ],
+     "dur": 3.4
+    },
+    {
+     "do": "cue",
+     "name": "mood20",
+     "mood": "hungry",
+     "sfx": "gulp"
+    }
+   ]
+  }
+ ]
+}
